@@ -4,9 +4,11 @@ import * as React from 'react'
 import { Drawer as DrawerPrimitive } from 'vaul-base'
 
 import { cn } from '@/lib/utils'
+import { dimScreenEdges } from '@/lib/documentSurface'
 
-function Drawer({ ...props }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
-  return <DrawerPrimitive.Root data-slot='drawer' {...props} />
+function Drawer({ open, ...props }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
+  React.useLayoutEffect(() => (open ? dimScreenEdges() : undefined), [open])
+  return <DrawerPrimitive.Root data-slot='drawer' open={open} {...props} />
 }
 
 function DrawerPortal({ ...props }: React.ComponentProps<typeof DrawerPrimitive.Portal>) {

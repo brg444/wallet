@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { hapticLight } from '../lib/haptics'
+import { holdBackLayer } from '../providers/navigation'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 
 interface SheetModalProps {
@@ -7,20 +9,45 @@ interface SheetModalProps {
   onClose: () => void
   /** Names the dialog for assistive tech when its heading is not a DrawerTitle. */
   ariaLabel?: string
+  labelledBy?: string
+  dismissible?: boolean
 }
 
-export default function SheetModal({ ariaLabel, children, isOpen, onClose }: SheetModalProps) {
+export default function SheetModal({
+  ariaLabel,
+  children,
+  isOpen,
+  onClose,
+  labelledBy,
+  dismissible = true,
+}: SheetModalProps) {
+  const close = useRef(onClose)
+  close.current = onClose
+  const canDismiss = useRef(dismissible)
+  canDismiss.current = dismissible
+
+  useEffect(() => {
+    if (!isOpen) return
+    return holdBackLayer(() => {
+      if (canDismiss.current) close.current()
+    })
+  }, [isOpen])
+
   const handleOpenChange = (open: boolean) => {
-    if (!open) {
+    if (!open && dismissible) {
       hapticLight()
       onClose()
     }
   }
 
   return (
-    <Drawer open={isOpen} onOpenChange={handleOpenChange}>
-      <DrawerContent aria-label={ariaLabel} className='mx-auto max-w-[640px]'>
-        <div className='w-full px-5 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))]'>{children}</div>
+    <Drawer open={isOpen} onOpenChange={handleOpenChange} dismissible={dismissible}>
+      <DrawerContent
+        className='mx-auto max-h-[90dvh] max-w-[640px]'
+        aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
+      >
+        <div className='min-h-0 w-full flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-5'>{children}</div>
       </DrawerContent>
     </Drawer>
   )

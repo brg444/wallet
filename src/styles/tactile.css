@@ -1,0 +1,398 @@
+/* Tactile finish, status-bar-fill, button system, drawers, header, and segmented control. */
+
+/* UI-specific vars not covered by tokens.css */
+:root {
+  --active-transform-scale: 0.97;
+  /* Every button presses to the same scale as every other tappable surface. */
+  --btn-press-scale: var(--active-transform-scale);
+  --background-focused: var(--brand-tint);
+  --font-body: var(--font-family-sans);
+  --header-divider: transparent;
+  --sheet-bg: var(--bg);
+  --toast-bg: #151219;
+  --toast-color: #fffdf8;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.86, 0, 0.07, 1);
+  --press-down: 90ms;
+  --press-up: 180ms;
+}
+
+html.palette-dark {
+  --sheet-bg: var(--surface);
+  --toast-bg: #f3f1f6;
+  --toast-color: #151219;
+  --tab-bar-background: transparent;
+}
+
+/* Installed-PWA only: size the shell to the currently visible viewport so
+   bottom actions stay above standalone browser chrome and OS gesture areas. */
+@media (display-mode: standalone) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+  #root {
+    position: relative;
+  }
+  /* An install made with the black-translucent status bar can get a viewport one status bar
+     shorter than the screen while the page is no taller than the screen (iOS 26; tracked by other
+     apps under WebKit 301108), so the app ends a status bar's height above the bottom edge until
+     iOS lays it out again. A page at least as tall as the screen gets the full viewport. In
+     min(): on a black-translucent install 100% + the top inset would overshoot the screen, and
+     100lvh holds it to the screen; on a solid-status-bar install the top inset is 0 and 100lvh
+     wrongly reads as the full screen (WebKit 316008), so 100% holds it to the page. Needs a
+     device check: whether 100dvh grows with it (body and #root use it), and whether 100lvh is
+     the full screen in the short state. */
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* The top edge iOS 26+ looks for. An installed web app gets a soft "scroll pocket" blur over
+   the top of every screen unless WebKit finds, 4px below the middle of the top edge, a fixed box
+   at least 90% of the viewport wide and over 10px tall with a solid background-color and no
+   backdrop-filter; it then fills the status bar with that colour and hides the blur. It only
+   does so while the status bar covers the page, hence no black-translucent tag in index.html.
+   11px clears the size check; background-clip: text keeps the colour in background-color, where
+   WebKit reads it, while painting nothing over the page. A real element rather than body::before
+   so the hit test lands on it; pointer-events: none keeps the header's buttons tappable. */
+.status-bar-fill {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 11px;
+  background-color: var(--background-color, #fff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+  z-index: 99999;
+}
+
+html.sheet-open,
+html.sheet-open body,
+html.sheet-open #root,
+html.sheet-open .status-bar-fill {
+  background-color: var(--scrim-over-bg);
+}
+
+.button {
+  /* Per-variant inputs. Variants set these and nothing else: no variant touches transform. */
+  --btn-face: var(--btn-primary-face);
+  --btn-ink: var(--btn-primary-ink);
+  --btn-border: transparent;
+  --btn-state: var(--btn-primary-state);
+  /* Finish: a coloured face takes the solid sheen, a tonal face the tonal one (tokens.css). */
+  --btn-sheen: var(--finish-sheen-solid);
+  --btn-fx: var(--finish-raise-solid);
+  align-items: center;
+  appearance: none;
+  background: var(--btn-face);
+  background-image: var(--btn-sheen);
+  border: 1px solid var(--btn-border);
+  border-radius: var(--btn-radius);
+  box-shadow: var(--btn-fx);
+  color: var(--btn-ink);
+  cursor: pointer;
+  display: flex;
+  font-family: var(--font-family-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  justify-content: center;
+  letter-spacing: -0.011em;
+  line-height: 1.25rem;
+  min-height: var(--btn-height);
+  /* The variant class "outline" also matches Tailwind's .outline utility (1px solid outline);
+     unlayered, this wins, and :focus-visible below draws the only ring. */
+  outline: none;
+  padding: 0 1.25rem;
+  position: relative;
+  text-transform: none;
+  touch-action: manipulation;
+  transform: scale(1);
+  transition: transform var(--press-up) var(--ease-out);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  width: 100%;
+  /* State layer: hover and press tint, animated on opacity only. */
+  &::after {
+    background: var(--btn-state);
+    border-radius: inherit;
+    content: '';
+    inset: -1px;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    transition: opacity var(--press-up) var(--ease-out);
+  }
+  & p {
+    line-height: 1.25rem;
+  }
+  & svg {
+    flex: none;
+  }
+  &:active:not([aria-busy='true']) {
+    transform: scale(var(--btn-press-scale));
+    transition-duration: var(--press-down);
+    &::after {
+      opacity: var(--btn-press-layer);
+      transition-duration: var(--press-down);
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid var(--brand-text);
+    outline-offset: 2px;
+  }
+  &:disabled:not([aria-busy='true']) {
+    --btn-face: var(--btn-primary-disabled-face);
+    --btn-ink: var(--btn-primary-disabled-ink);
+    --btn-sheen: none;
+    --btn-fx: none;
+    cursor: default;
+    pointer-events: none;
+  }
+  /* Busy keeps pointer events so the progress cursor shows; Button.tsx already ignores clicks.
+     It never presses, by pointer or keyboard (this also beats the global button:active scale). */
+  &[aria-busy='true'] {
+    cursor: progress;
+    &:active {
+      transform: none;
+    }
+  }
+  &.dark {
+    --btn-face: var(--btn-primary-face);
+    --btn-ink: var(--btn-primary-ink);
+    --btn-state: var(--btn-primary-state);
+  }
+  &.secondary,
+  &.outline,
+  &.copy {
+    --btn-face: var(--btn-tonal-face);
+    --btn-ink: var(--btn-quiet-ink);
+    --btn-state: var(--fg);
+    --btn-sheen: var(--finish-sheen);
+    --btn-fx: var(--finish-raise-lifted);
+    /* A disabled tonal button keeps its well and dims its label. */
+    &:disabled:not([aria-busy='true']) {
+      --btn-face: var(--btn-tonal-face);
+      --btn-ink: var(--btn-disabled-ink);
+    }
+  }
+  &.red {
+    --btn-face: var(--btn-danger-face);
+    --btn-ink: var(--btn-danger-ink);
+    --btn-state: var(--btn-danger-state);
+    &:disabled:not([aria-busy='true']) {
+      --btn-face: var(--btn-danger-disabled-face);
+      --btn-ink: var(--btn-danger-disabled-ink);
+    }
+  }
+  &.clear {
+    --btn-face: transparent;
+    --btn-ink: var(--btn-quiet-ink);
+    --btn-state: var(--fg);
+    --btn-sheen: none;
+    --btn-fx: none;
+    font-weight: 500;
+    min-height: var(--btn-height-compact);
+    &:disabled:not([aria-busy='true']) {
+      --btn-face: transparent;
+      --btn-ink: var(--btn-disabled-ink);
+    }
+  }
+  &.copy {
+    aspect-ratio: 1;
+    border-radius: var(--btn-radius-compact);
+    min-height: var(--btn-height-compact);
+    padding: 0;
+    width: var(--btn-height-compact);
+  }
+  &[size='small'] {
+    min-height: var(--btn-height-compact);
+    font-size: 0.9375rem;
+  }
+}
+
+/* Label slot: stays in layout while loading so the button never changes size. */
+.button__content {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  transition: opacity var(--press-up) var(--ease-out);
+}
+
+.button[aria-busy='true'] .button__content {
+  opacity: 0;
+}
+
+.button__spinner {
+  animation: button-spin 0.8s linear infinite;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 50%;
+  border-top-color: currentColor;
+  height: 1.25rem;
+  left: 50%;
+  margin: -0.625rem 0 0 -0.625rem;
+  position: absolute;
+  top: 50%;
+  width: 1.25rem;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The shadcn primitive (ui/button, used by AlertDialog) follows the same contract: token faces
+   (set per variant in ui/button.tsx), a ::after state layer, scale-only press, one focus ring. */
+[data-slot='button'] {
+  position: relative;
+  &::after {
+    /* Fallback, not a declaration: the variant's Tailwind [--btn-state:...] lives in a layer. */
+    background: var(--btn-state, var(--fg));
+    border-radius: inherit;
+    content: '';
+    inset: -1px;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    transition: opacity var(--press-up) var(--ease-out);
+  }
+  &:active {
+    transform: scale(var(--btn-press-scale));
+    transition-duration: var(--press-down);
+    &::after {
+      opacity: var(--btn-press-layer);
+      transition-duration: var(--press-down);
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid var(--brand-text);
+    outline-offset: 2px;
+  }
+  /* Disabled faces are set per variant in ui/button.tsx, matching .button. */
+  &:disabled {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='button'],
+  [data-slot='button']::after {
+    transition: none;
+  }
+  [data-slot='button']:active {
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:active, [aria-busy='true'])::after,
+  .pill-base:hover:not(:active)::after,
+  [data-slot='button']:hover:not(:active)::after {
+    opacity: var(--btn-hover-layer);
+  }
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) 4rem;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0 0.5rem;
+}
+
+.header__side {
+  display: flex;
+  align-items: center;
+}
+
+.header__side--end {
+  justify-content: flex-end;
+}
+
+.header__aux {
+  min-height: 2.75rem;
+  cursor: pointer;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--brand-text);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding: 0 0.5rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.segmented {
+  display: flex;
+  width: 100%;
+  gap: 0.25rem;
+}
+
+.segmented .segmented__tab {
+  flex: 1;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-4);
+  font: inherit;
+  font-size: 0.875rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.segmented .segmented__tab[aria-selected='true'] {
+  background: color-mix(in srgb, var(--neutral-100) 74%, var(--bg));
+  color: var(--fg);
+}
+
+/* ── Sheets: one floating panel for every drawer ─────────── */
+
+[data-slot='drawer-overlay'] {
+  background: var(--scrim);
+  backdrop-filter: none;
+}
+
+[data-slot='drawer-content'][data-vaul-drawer-direction='bottom'] {
+  --initial-transform: calc(100% + 0.5rem + var(--safe-bottom));
+  --well: var(--surface);
+  right: 0.5rem;
+  bottom: calc(0.5rem + var(--safe-bottom));
+  left: 0.5rem;
+  width: auto;
+  /* stays below the status bar in the installed app, where 100dvh runs under it */
+  max-height: calc(100dvh - 4rem - env(safe-area-inset-top, 0px) - var(--safe-bottom));
+  overflow: hidden;
+  border-radius: 2rem;
+  background: var(--sheet-bg);
+  color: var(--fg);
+  box-shadow: var(--finish-sheet);
+}
+
+html.palette-dark [data-slot='drawer-content'][data-vaul-drawer-direction='bottom'] {
+  --well: var(--surface-strong);
+}
+
+[data-slot='drawer-content'][data-vaul-drawer-direction='bottom'] > div:first-child {
+  width: 2.25rem;
+  height: 0.3125rem;
+  margin-top: 0.5rem;
+  background: var(--surface-strong);
+}
+
+html.palette-dark [data-slot='drawer-content'][data-vaul-drawer-direction='bottom'] > div:first-child {
+  background: var(--ink-4);
+}

@@ -1,4 +1,4 @@
-import { ReactElement, ReactNode, useCallback, useState } from 'react'
+import { type MouseEvent, ReactElement, ReactNode, useCallback } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import FlexRow from './FlexRow'
 import ArrowIcon from '../icons/Arrow'
@@ -37,7 +37,7 @@ interface ButtonProps extends VariantProps<typeof buttonVariants> {
   label?: string
   loading?: boolean
   main?: boolean
-  onClick: (event: any) => void
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void
   outline?: boolean
   red?: boolean
   secondary?: boolean
@@ -63,24 +63,13 @@ export default function Button({
   testId,
   variant,
 }: ButtonProps) {
-  const [pressed, setPressed] = useState(false)
-
   // Support both old boolean props and new variant prop
   const resolvedVariant =
     variant ??
     (red ? 'destructive' : secondary ? 'secondary' : clear ? 'ghost' : outline ? 'outline' : copy ? 'copy' : 'default')
 
-  const handlePressStart = useCallback(() => {
-    if (disabled || loading) return
-    setPressed(true)
-  }, [disabled, loading])
-
-  const handlePressEnd = useCallback(() => {
-    setPressed(false)
-  }, [])
-
   const handleClick = useCallback(
-    (event: any) => {
+    (event: MouseEvent<HTMLButtonElement>) => {
       if (disabled || loading) return
       hapticTap()
       onClick(event)
@@ -88,49 +77,42 @@ export default function Button({
     [disabled, loading, onClick],
   )
 
+  const content = fancy ? (
+    <FlexRow between padding='0 0.5rem'>
+      <FlexRow>
+        {icon}
+        {children ?? (label ? <Label label={label} /> : null)}
+      </FlexRow>
+      <ArrowIcon />
+    </FlexRow>
+  ) : (
+    <FlexRow main={main} centered>
+      {icon}
+      {children ?? (label ? <Label label={label} /> : null)}
+    </FlexRow>
+  )
+
   return (
     <button
       aria-label={ariaLabel || label}
       type='button'
-      className={cn(buttonVariants({ variant: resolvedVariant }), pressed && 'pressed', className)}
+      className={cn(buttonVariants({ variant: resolvedVariant }), className)}
       disabled={disabled}
       aria-busy={loading || undefined}
       aria-disabled={loading || undefined}
       onClick={handleClick}
-      onMouseDown={handlePressStart}
-      onMouseUp={handlePressEnd}
       data-testid={testId}
-      onMouseLeave={handlePressEnd}
-      onTouchStart={handlePressStart}
-      onTouchEnd={handlePressEnd}
-      onTouchCancel={handlePressEnd}
-      style={{ margin: '4px 0' }}
     >
-      {loading ? (
-        <FlexRow centered>
-          <div className='spinner' />
-        </FlexRow>
-      ) : fancy ? (
-        <FlexRow between padding='0 0.5rem'>
-          <FlexRow>
-            {icon}
-            {children ?? (label ? <Label label={label} /> : null)}
-          </FlexRow>
-          <ArrowIcon />
-        </FlexRow>
-      ) : (
-        <FlexRow main={main} centered>
-          {icon}
-          {children ?? (label ? <Label label={label} /> : null)}
-        </FlexRow>
-      )}
+      {/* The label keeps its place while loading (hidden by CSS), so the button never resizes. */}
+      <span className='button__content'>{content}</span>
+      {loading ? <span className='button__spinner' aria-hidden='true' /> : null}
     </button>
   )
 }
 
 export { buttonVariants }
 
-const Label = ({ label }: { label: string }) => <p style={{ lineHeight: '20px' }}>{label}</p>
+const Label = ({ label }: { label: string }) => <p>{label}</p>
 
 interface ButtonOnInputProps {
   ariaLabel?: string
@@ -151,8 +133,7 @@ export function ButtonOnInput({ label, clear, icon, onClick, ariaLabel }: Button
       type='button'
       onClick={handleClick}
       aria-label={ariaLabel || label}
-      className='pill-base'
-      style={clear ? { border: 'none', background: 'none' } : {}}
+      className={cn('pill-base', clear && 'pill-base--clear')}
     >
       {icon}
       {label}

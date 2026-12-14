@@ -1,27 +1,51 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { EASE_OUT_QUINT_TUPLE } from '../lib/animations'
+import { holdBackLayer } from '../providers/navigation'
 
 interface ModalProps {
+  label?: string
   children: React.ReactNode
   open?: boolean
   onOpenChange?: (open: boolean) => void
   onExitComplete?: () => void
 }
 
-export default function Modal({ children, open = true, onOpenChange, onExitComplete }: ModalProps) {
+export default function Modal({ label, children, open = true, onOpenChange, onExitComplete }: ModalProps) {
+  const panel = useRef<HTMLDivElement>(null)
+  const close = useRef(onOpenChange)
+  close.current = onOpenChange
+
   useEffect(() => {
     if (!open) return
-    const rolesToBlur = ['banner', 'main', 'tablist']
-    for (const role of rolesToBlur) {
-      const element = document.querySelector(`[role="${role}"]`) as HTMLElement
-      if (element) element.style.filter = 'blur(10px)'
-    }
-    return () => {
-      for (const role of rolesToBlur) {
-        const element = document.querySelector(`[role="${role}"]`) as HTMLElement
-        if (element) element.style.filter = 'none'
+    const opener = document.activeElement as HTMLElement | null
+    panel.current?.focus({ preventScroll: true })
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') return close.current?.(false)
+      if (event.key !== 'Tab' || !panel.current) return
+      const stops = Array.from(
+        panel.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      )
+      if (!stops.length) return event.preventDefault()
+      const first = stops[0]
+      const last = stops[stops.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey && (active === first || active === panel.current)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
       }
+    }
+    document.addEventListener('keydown', onKey)
+    const release = holdBackLayer(() => close.current?.(false))
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      release()
+      opener?.focus?.()
     }
   }, [open])
 
@@ -39,7 +63,7 @@ export default function Modal({ children, open = true, onOpenChange, onExitCompl
             position: 'fixed',
             inset: 0,
             zIndex: 50,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            backgroundColor: 'var(--scrim)',
           }}
         />
       ) : null}
@@ -60,11 +84,18 @@ export default function Modal({ children, open = true, onOpenChange, onExitCompl
           }}
         >
           <div
+            role='dialog'
+            aria-modal='true'
+            aria-label={label}
+            data-modal-layer=''
+            tabIndex={-1}
+            ref={panel}
             style={{
               padding: '1.5rem',
-              borderRadius: '0.75rem',
-              border: '1px solid var(--neutral-100)',
-              backgroundColor: 'var(--background-color)',
+              borderRadius: '1.75rem',
+              backgroundColor: 'var(--sheet-bg)',
+              color: 'var(--fg)',
+              outline: 'none',
             }}
           >
             {children}

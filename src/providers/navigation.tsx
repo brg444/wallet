@@ -54,6 +54,16 @@ const BOOT_PAGES = new Set([Pages.Init, Pages.InitConnect, Pages.Loading, Pages.
 // Lets us distinguish back-button presses (animate) from swipe gestures (no animation)
 export const isButtonBack = { current: false }
 
+export const backLayers: (() => void)[] = []
+
+export const holdBackLayer = (close: () => void) => {
+  backLayers.push(close)
+  return () => {
+    const at = backLayers.lastIndexOf(close)
+    if (at >= 0) backLayers.splice(at, 1)
+  }
+}
+
 // Coordination point for sub-navigation (e.g., Settings options)
 export const subNavHandler = {
   canGoBack: () => false as boolean,
@@ -98,6 +108,13 @@ export const NavigationProvider = ({ children }: { children: ReactNode }) => {
 
     if (skipNextPopstate.current) {
       skipNextPopstate.current = false
+      return
+    }
+
+    const layer = backLayers[backLayers.length - 1]
+    if (layer) {
+      history.pushState({}, '', '')
+      layer()
       return
     }
 

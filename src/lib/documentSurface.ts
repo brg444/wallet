@@ -60,3 +60,9 @@ export const activateDocumentSurface = ({ className, themeColor }: DocumentSurfa
     applyThemeColor()
   }
 }
+
+export const dimScreenEdges = () => {
+  if (typeof document === 'undefined') return () => {}
+  const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--scrim-over-bg').trim()
+  return activateDocumentSurface({ className: 'sheet-open', themeColor: themeColor || undefined })
+}
