@@ -462,22 +462,20 @@ function CardLine({
         {error ? (
           <ErrorMessage error={Boolean(error)} text={error} />
         ) : (
-          <div role='dialog' aria-modal='true'>
-            <FlexCol gap='1.5rem'>
-              <FlexCol centered gap='0.5rem'>
-                <Text big bold>
-                  {t('solvers.confirmRemove')}
-                </Text>
-                <Text centered wrap color='neutral-500'>
-                  {t('solvers.removeWarning', { label: input.label ?? '' })}
-                </Text>
-              </FlexCol>
-              <FlexRow centered gap='1rem'>
-                <Button onClick={() => setConfirmRemove(false)} text={t('common.cancel')} />
-                <Button onClick={handleRemove} text={t('solvers.remove')} />
-              </FlexRow>
+          <FlexCol gap='1.5rem'>
+            <FlexCol centered gap='0.5rem'>
+              <Text big bold>
+                {t('solvers.confirmRemove')}
+              </Text>
+              <Text centered wrap color='neutral-500'>
+                {t('solvers.removeWarning', { label: input.label ?? '' })}
+              </Text>
             </FlexCol>
-          </div>
+            <FlexRow centered gap='1rem'>
+              <Button onClick={() => setConfirmRemove(false)} text={t('common.cancel')} />
+              <Button onClick={handleRemove} text={t('solvers.remove')} />
+            </FlexRow>
+          </FlexCol>
         )}
       </Modal>
       <CardInfo input={input} open={showInfo} onOpenChange={setShowInfo} />

@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { domAnimation, LazyMotion } from 'framer-motion'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import WalletSuccessSplash from '../../components/WalletSuccessSplash'
 import { setDocumentThemeColor } from '../../lib/documentSurface'
@@ -71,21 +72,25 @@ describe('WalletSuccessSplash', () => {
   it('keeps the document surface active through exit and releases it afterwards', async () => {
     window.matchMedia = vi.fn(regularMotionMatchMedia)
     const { rerender } = render(
-      <WalletSuccessSplash
-        show
-        headline='Payment received'
-        ariaLabel='Payment received successfully. Tap to go home.'
-        onDone={vi.fn()}
-      />,
+      <LazyMotion features={domAnimation}>
+        <WalletSuccessSplash
+          show
+          headline='Payment received'
+          ariaLabel='Payment received successfully. Tap to go home.'
+          onDone={vi.fn()}
+        />
+      </LazyMotion>,
     )
 
     rerender(
-      <WalletSuccessSplash
-        show={false}
-        headline='Payment received'
-        ariaLabel='Payment received successfully. Tap to go home.'
-        onDone={vi.fn()}
-      />,
+      <LazyMotion features={domAnimation}>
+        <WalletSuccessSplash
+          show={false}
+          headline='Payment received'
+          ariaLabel='Payment received successfully. Tap to go home.'
+          onDone={vi.fn()}
+        />
+      </LazyMotion>,
     )
 
     expect(document.documentElement).toHaveClass('wallet-success-surface-active')

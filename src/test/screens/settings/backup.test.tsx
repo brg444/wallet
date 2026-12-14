@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Backup from '../../../screens/Settings/Backup'
 import { ConfigContext } from '../../../providers/config'
 import { WalletContext } from '../../../providers/wallet'
-import { getMnemonic } from '../../../lib/mnemonic'
+import { getMnemonic } from '../../../lib/mnemonicStorage'
 import { MNEMONIC_STORAGE_KEY } from '../../../lib/storageKeys'
 import { defaultPassword } from '../../../lib/constants'
 import { mockConfigContextValue, mockWalletContextValue } from '../mocks'
@@ -11,8 +11,8 @@ import { mockConfigContextValue, mockWalletContextValue } from '../mocks'
 const staleWords = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
 
 // Decrypting is not what is under test, and PBKDF2 is slow enough in jsdom to race the assertions.
-vi.mock('../../../lib/mnemonic', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../lib/mnemonic')>()),
+vi.mock('../../../lib/mnemonicStorage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/mnemonicStorage')>()),
   getMnemonic: vi.fn(() => Promise.resolve(staleWords)),
 }))
 
