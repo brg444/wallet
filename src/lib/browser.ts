@@ -2,7 +2,7 @@ export const isMobileBrowser: boolean = 'ontouchstart' in window || Boolean(navi
 
 export const isIOS = (): boolean => {
   const userAgent = window.navigator.userAgent
-  return /iPad|iPhone|iPod/.test(userAgent) && !(window as any).MSStream
+  return /iPad|iPhone|iPod/.test(userAgent) && !('MSStream' in window)
 }
 
 export const isAndroid = (): boolean => {
@@ -11,7 +11,11 @@ export const isAndroid = (): boolean => {
 }
 
 export const isInAppBrowser = (): boolean => {
-  const ua = navigator.userAgent || navigator.vendor || (window as any).opera || ''
+  const opera =
+    'opera' in window && typeof (window as { opera?: unknown }).opera === 'string'
+      ? (window as { opera: string }).opera
+      : ''
+  const ua = navigator.userAgent || navigator.vendor || opera || ''
 
   // Known in-app browser tokens (sorted by global user base)
   if (

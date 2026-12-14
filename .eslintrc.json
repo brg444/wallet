@@ -24,15 +24,16 @@
     "spaced-comment": "error",
     "no-duplicate-imports": "error",
     "array-callback-return": ["error", { "allowImplicit": true }],
-    "@typescript-eslint/no-explicit-any": ["off", { "ignoreRestArgs": false }],
-    "@typescript-eslint/no-unused-vars": ["warn", {}],
+    "@typescript-eslint/no-explicit-any": ["error", { "ignoreRestArgs": false }],
+    "@typescript-eslint/no-unused-vars": ["error", {}],
+    "react-hooks/rules-of-hooks": "error",
     "react/hook-use-state": ["error"],
     "react/no-array-index-key": ["error"],
     "react/jsx-boolean-value": ["error"],
     "react/jsx-filename-extension": ["error", { "extensions": [".jsx", "tsx"] }],
     "react/jsx-no-leaked-render": ["error"],
     "react/self-closing-comp": [
-      "warn",
+      "error",
       {
         "component": true,
         "html": true
@@ -61,5 +62,19 @@
         "allowTemplateLiterals": true
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/test/**/*.{ts,tsx}"],
+      "rules": {
+        "@typescript-eslint/no-explicit-any": "off"
+      }
+    },
+    {
+      "files": ["src/test/e2e/**/*.{ts,tsx}"],
+      "rules": {
+        "react-hooks/rules-of-hooks": "off"
+      }
+    }
+  ]
 }

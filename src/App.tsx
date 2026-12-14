@@ -142,7 +142,7 @@ export default function App() {
   // lock screen orientation to portrait
   // this is a workaround for the issue with the screen orientation API
   // not being supported in some browsers
-  const orientation = window.screen.orientation as any
+  const orientation = window.screen.orientation as ScreenOrientation & { lock?: (mode: string) => Promise<void> }
   if (orientation && typeof orientation.lock === 'function') {
     orientation.lock('portrait').catch(() => {})
   }

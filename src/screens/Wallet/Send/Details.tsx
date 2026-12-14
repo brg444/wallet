@@ -288,7 +288,7 @@ export default function SendDetails() {
     else navigate(Pages.SendSuccess)
   }
 
-  const handleError = (err: any) => {
+  const handleError = (err: unknown) => {
     consoleError(err, 'error sending payment')
     setError(extractError(err))
     setSendDone(true)

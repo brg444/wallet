@@ -8,10 +8,12 @@
     "vitest.config.ts",
     "playwright.config.ts"
   ],
-  "project": ["src/**/*.{ts,tsx}!"],
+  "project": ["src/**/*.{ts,tsx}!", "!src/test/**"],
   "ignore": ["src/_gitCommit.ts", "src/shims/node-crypto.ts", "src/vite-env.d.ts", "src/vite-plugin-eslint.d.ts"],
+  "ignoreBinaries": ["vite"],
   "ignoreDependencies": [
     "@fontsource-variable/geist",
+    "@scure/btc-signer",
     "tw-animate-css",
     "@tailwindcss/vite",
     "tailwindcss",

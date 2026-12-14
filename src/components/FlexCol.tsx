@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { CSSProperties, ReactNode } from 'react'
 
 interface FlexColProps {
   between?: boolean
@@ -27,7 +27,7 @@ export default function FlexCol({
   strech,
   testId,
 }: FlexColProps) {
-  const style: any = {
+  const style: CSSProperties = {
     alignItems: centered ? 'center' : end ? 'end' : strech ? 'strech' : 'start',
     borderBottom: border ? '1px solid var(--neutral-200)' : undefined,
     display: 'flex',

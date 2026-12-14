@@ -56,7 +56,7 @@
     "lint:fix": "eslint \"src/**/*.{ts,tsx,js,jsx}\" --fix",
     "typecheck": "tsc --noEmit",
     "check:arch": "node scripts/check-architecture.mjs",
-    "knip": "knip --production",
+    "knip": "knip --production --include files,dependencies,unlisted,binaries",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "probe:solver": "node scripts/probe-rfq-solver.mjs",

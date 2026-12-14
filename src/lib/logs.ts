@@ -23,7 +23,7 @@ export const getInfoLogs = (): LogLine[] => getLogs().filter((l) => l.level === 
 
 export const clearLogs = () => localStorage.removeItem(itemName)
 
-const addLog = (level: LogLevel, args: string[]) => {
+const addLog = (level: LogLevel, args: unknown[]) => {
   const logs = getLogs()
   logs.push({
     level,
@@ -39,12 +39,12 @@ const addLog = (level: LogLevel, args: string[]) => {
   localStorage.setItem(itemName, JSON.stringify(logs))
 }
 
-export const consoleLog = (...args: any[]) => {
+export const consoleLog = (...args: unknown[]) => {
   addLog(LogLevel.Log, args)
   console.log(...args)
 }
 
-export const consoleError = (err: any, msg = '') => {
+export const consoleError = (err: unknown, msg = '') => {
   const str = (msg ? `${msg}: ` : '') + extractError(err)
   addLog(LogLevel.Error, [str])
   console.error(str)

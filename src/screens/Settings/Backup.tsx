@@ -1,6 +1,6 @@
 import { useToast } from '../../components/Toast'
 import { BackupContext } from '../../providers/backup'
-import { useState, useEffect, useContext, useRef } from 'react'
+import { ChangeEvent, useState, useEffect, useContext, useRef } from 'react'
 import Button from '../../components/Button'
 import Padded from '../../components/Padded'
 import Content from '../../components/Content'
@@ -74,7 +74,7 @@ export default function Backup() {
     toast(t('common.copiedToClipboard'))
   }
 
-  const onChangePassword = (e: any) => {
+  const onChangePassword = (e: ChangeEvent<HTMLInputElement>) => {
     enteredPassword.current = e.target.value
   }
 
