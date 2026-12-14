@@ -198,9 +198,11 @@ describe('Account detail screen', () => {
     expect(screen.getByRole('heading', { name: 'USD' })).toBeInTheDocument()
     expect(screen.getByText('$1.00')).toBeInTheDocument()
     expect(screen.getByText('100.00 USD')).toBeInTheDocument()
-    expect(screen.getByText('$100.00')).toBeInTheDocument()
-    expect(screen.getByText('+ $25.00')).toBeInTheDocument()
-    expect(screen.getByText('+ 25.00 USD')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        (_, el) => Boolean(el?.classList.contains('asset-detail-value')) && el?.textContent === '$100.00',
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByTestId('liveline-chart')).toBeInTheDocument()
     expect(Number(screen.getByTestId('liveline-chart').getAttribute('data-point-count'))).toBeGreaterThan(3)
     expect(screen.getByRole('region', { name: 'About' })).toBeInTheDocument()
@@ -215,8 +217,12 @@ describe('Account detail screen', () => {
       `https://explorer.mutinynet.arkade.sh/asset/${sourceAssetId}`,
     )
     expect(screen.queryByText('Tether USD')).not.toBeInTheDocument()
-    expect(screen.queryByText('+ 25.00 USDT')).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Activity' }))
+    expect(screen.getByText('+ $25.00')).toBeInTheDocument()
+    expect(screen.getByText('+ 25.00 USD')).toBeInTheDocument()
+    expect(screen.queryByText('+ 25.00 USDT')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 

@@ -1,4 +1,5 @@
 import AssetAvatar from './AssetAvatar'
+import QuietZeros from './QuietZeros'
 import TokenLogo, { tokenLogoTickerForTicker } from './TokenLogo'
 import { truncatedAssetId } from '../lib/assets'
 import { hapticLight } from '../lib/haptics'
@@ -26,6 +27,10 @@ interface AssetCardProps {
   fiatText?: string
   /** Preserve every asset decimal on payment confirmations. */
   exactAmount?: boolean
+  /** Mark a non-Arkade row (such as an external account) as trusted without an Arkade asset id. */
+  trusted?: boolean
+  /** Leave out the balance line when the value beside it already says the same (USD shown in USD). */
+  hideBalanceLine?: boolean
   onClick?: () => void
 }
 
@@ -43,6 +48,8 @@ export default function AssetCard({
   logoTicker,
   fiatText,
   exactAmount = false,
+  trusted = false,
+  hideBalanceLine = false,
   onClick,
 }: AssetCardProps) {
   const { config } = useContext(ConfigContext)
@@ -58,7 +65,7 @@ export default function AssetCard({
   const bitcoinUnit = config.unit
   // an empty assetId means the native bitcoin row; any other asset only gets
   // currency treatment (official logo, fiat-style formatting) when its ID is verified
-  const trustedTicker = !assetId || isVerifiedAsset(assetId) ? tokenTick : undefined
+  const trustedTicker = trusted || !assetId || isVerifiedAsset(assetId) ? tokenTick : undefined
   const isBitcoin = trustedTicker?.toUpperCase() === 'BTC'
   const prettyBalance = isBitcoin
     ? prettyBitcoinAmount(Number(rawBalance), bitcoinUnit)
@@ -74,10 +81,7 @@ export default function AssetCard({
       }
     : undefined
 
-  // the logo lookup is decoupled from the amount ticker so a designated
-  // currency can show its flag while the balance stays asset-denominated;
-  // still gated on verification, same as the amount-side trustedTicker
-  const trustedLogoTicker = !assetId || isVerifiedAsset(assetId) ? (logoTicker ?? tokenTick) : undefined
+  const trustedLogoTicker = trusted || !assetId || isVerifiedAsset(assetId) ? (logoTicker ?? tokenTick) : undefined
   const tokenLogoTicker = tokenLogoTickerForTicker(trustedLogoTicker)
   const renderedAvatar = tokenLogoTicker ? (
     <span className='asset-card__logo' aria-hidden='true'>
@@ -96,9 +100,11 @@ export default function AssetCard({
             {assetName}
             {trustedTicker === undefined ? <UnverifiedBadge /> : null}
           </span>
-          <PrivacyAmount className='asset-card__balance' masked={maskedBalance}>
-            {leftSecondary}
-          </PrivacyAmount>
+          {hideBalanceLine ? null : (
+            <PrivacyAmount className='asset-card__balance' masked={maskedBalance}>
+              {isBitcoin ? <QuietZeros sats={Number(rawBalance)} unit={bitcoinUnit} /> : leftSecondary}
+            </PrivacyAmount>
+          )}
         </div>
       </div>
       {fiatText ? (
@@ -111,7 +117,6 @@ export default function AssetCard({
 
   const baseClasses = 'asset-card'
 
-  // Non-interactive row (e.g. asset which has no detail screen)
   if (!onClick) {
     return (
       <div data-testid={assetRowTestId(tokenTick, assetId)} className={baseClasses}>
@@ -120,7 +125,6 @@ export default function AssetCard({
     )
   }
 
-  // Interactive row with tap feedback
   return (
     <div
       role='button'

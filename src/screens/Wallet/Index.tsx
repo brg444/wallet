@@ -19,9 +19,10 @@ import { setLogoAnchor, getBootAnimActive, subscribeBootAnim } from '../../lib/l
 import HomeHeader from './HomeHeader'
 import PortfolioHero from './PortfolioHero'
 import HomeQuickActions from './HomeQuickActions'
-import AssetsSection from './AssetsSection'
-import UpsellsSection from './UpsellsSection'
-import RecentActivitySection from './RecentActivitySection'
+import AssetsSection, { useHomeAccountRows } from './AssetsSection'
+import AccountPickerSheet, { type AccountAction, useAccountAction } from './AccountPickerSheet'
+import { hasSpendable } from './accountSend'
+import HomeRecent from './HomeRecent'
 import { usePortfolioBalanceDisplay } from '../../hooks/usePortfolioBalanceDisplay'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { BackupContext } from '@/providers/backup'
@@ -39,15 +40,16 @@ export default function Wallet() {
 
   const [homeScrolled, setHomeScrolled] = useState(false)
   const [balanceCollapseProgress, setBalanceCollapseProgress] = useState(0)
+  const [pickerAction, setPickerAction] = useState<AccountAction | undefined>()
   const bootAnimActive = useSyncExternalStore(subscribeBootAnim, getBootAnimActive)
   const {
     balance: portfolioBalance,
     maskedBalance: maskedPortfolioBalance,
     unit: portfolioBalanceUnit,
   } = usePortfolioBalanceDisplay()
+  const { accountRows, portfolioRows } = useHomeAccountRows()
+  const openAccountAction = useAccountAction()
   const prefersReducedMotion = useReducedMotion()
-  // Capture isInitialLoad at mount — it goes false before boot animation ends,
-  // which would switch the stagger container from motion.div to plain div
   const shouldStagger = useRef(isInitialLoad).current
 
   const logoRef = useCallback((el: HTMLDivElement | null) => {
@@ -61,6 +63,7 @@ export default function Wallet() {
   const showPwaBanner = pwaCanInstall() && (isIOS() || isAndroid()) && !pwaInstalled && !dismissed
   const pwaBannerVisible = Boolean(nudgeCheckComplete && showPwaBanner)
   const hasHomeNotices = Boolean(nudge || pwaBannerVisible)
+  const operatorUnavailable = operatorInfo.unreachable || Boolean(revalidatingOperator)
 
   const pwaDescription = isIOS() ? t('wallet.installIosDescription') : t('wallet.installAndroidDescription')
 
@@ -68,6 +71,24 @@ export default function Wallet() {
     if (!config) return
     const dismissedBanners = [...(config.dismissedBanners ?? []), 'pwa-install']
     backupAndUpdateConfig({ ...config, dismissedBanners })
+  }
+
+  const sendRows = accountRows.filter(hasSpendable)
+
+  const handleReceive = () => {
+    if (accountRows.length <= 1) {
+      openAccountAction('receive', accountRows[0], portfolioRows)
+      return
+    }
+    setPickerAction('receive')
+  }
+
+  const handleSend = () => {
+    if (sendRows.length <= 1) {
+      openAccountAction('send', sendRows[0] ?? accountRows[0], portfolioRows)
+      return
+    }
+    setPickerAction('send')
   }
 
   useEffect(() => {
@@ -135,7 +156,12 @@ export default function Wallet() {
             </div>
           </WalletStaggerChild>
           <WalletStaggerChild animate={shouldStagger} className='home-stack__actions'>
-            <HomeQuickActions operatorUnavailable={operatorInfo.unreachable || Boolean(revalidatingOperator)} />
+            <HomeQuickActions
+              onReceive={handleReceive}
+              onSend={handleSend}
+              receiveDisabled={operatorUnavailable}
+              sendDisabled={operatorUnavailable}
+            />
           </WalletStaggerChild>
           {hasHomeNotices ? (
             <WalletStaggerChild animate={shouldStagger}>
@@ -166,14 +192,17 @@ export default function Wallet() {
           <WalletStaggerChild animate={shouldStagger} className='home-stack__section'>
             <AssetsSection />
           </WalletStaggerChild>
-          <WalletStaggerChild animate={shouldStagger} className='home-stack__section'>
-            <UpsellsSection />
-          </WalletStaggerChild>
-          <WalletStaggerChild animate={shouldStagger} className='home-stack__section'>
-            <RecentActivitySection />
+          <WalletStaggerChild animate={shouldStagger} className='home-stack__section home-stack__recent'>
+            <HomeRecent />
           </WalletStaggerChild>
         </WalletStaggerContainer>
       </Padded>
+      <AccountPickerSheet
+        action={pickerAction}
+        rows={pickerAction === 'send' ? sendRows : accountRows}
+        portfolioRows={portfolioRows}
+        onClose={() => setPickerAction(undefined)}
+      />
     </Content>
   )
 }

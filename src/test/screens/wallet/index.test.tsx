@@ -24,7 +24,9 @@ describe('Wallet screen', () => {
     render(
       <NavigationContext.Provider value={{ ...mockNavigationContextValue, navigate }}>
         <SwapsContext.Provider value={{ swapAvailable: true, swaps: [] } as any}>
-          <Wallet />
+          <WalletContext.Provider value={mockWalletContextValue as any}>
+            <Wallet />
+          </WalletContext.Provider>
         </SwapsContext.Provider>
       </NavigationContext.Provider>,
     )
@@ -37,7 +39,6 @@ describe('Wallet screen', () => {
     expect(screen.getByText('Accounts')).toBeInTheDocument()
     expect(screen.getByText('Bitcoin')).toBeInTheDocument()
     expect(screen.getByText('Recent activity')).toBeInTheDocument()
-    expect(screen.getByText('Do more with your money')).toBeInTheDocument()
     expect(screen.queryByText('Borrow against your bitcoin')).not.toBeInTheDocument()
     await user.click(screen.getByTestId('top-right-activity'))
     expect(navigate).toHaveBeenCalledWith(Pages.Activity)

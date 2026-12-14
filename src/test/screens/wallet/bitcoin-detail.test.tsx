@@ -15,6 +15,14 @@ import {
 } from '../mocks'
 import { Currencies, Unit } from '../../../lib/types'
 
+/** The price is one figure drawn in two spans (its cents in grey), so it is matched by its whole text. */
+const price = (text: string) =>
+  screen.getByText((_, el) => Boolean(el?.classList.contains('asset-detail-price-now')) && el?.textContent === text)
+
+/** Your holding is drawn the same way (its cents in grey), so it is matched by its whole text too. */
+const value = (text: string) =>
+  screen.getByText((_, el) => Boolean(el?.classList.contains('asset-detail-value')) && el?.textContent === text)
+
 vi.mock('liveline', () => ({
   Liveline: () => <div data-testid='liveline-chart' />,
 }))
@@ -50,8 +58,11 @@ describe('Bitcoin detail screen', () => {
       </ConfigContext.Provider>,
     )
 
+    // the activity list sits behind the Activity tab, with the price chart shown first
+    expect(container.querySelectorAll('.activity-row')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('tab', { name: 'Activity' }))
+
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.queryByRole('region', { name: 'About' })).not.toBeInTheDocument()
     expect(container.querySelectorAll('.activity-row')).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: 'Swaps' }))
@@ -94,9 +105,77 @@ describe('Bitcoin detail screen', () => {
     )
 
     expect(screen.getByRole('heading', { name: 'Bitcoin' })).toBeInTheDocument()
-    expect(screen.getByText('$64,000.00')).toBeInTheDocument()
+    expect(price('$64,000.00')).toBeInTheDocument()
     expect(screen.getByText('₿14,511')).toBeInTheDocument()
-    expect(screen.getByText('$9.29')).toBeInTheDocument()
+    expect(value('$9.29')).toBeInTheDocument()
+  })
+
+  it('states the period of the price change, following the chosen range', async () => {
+    vi.stubGlobal('ResizeObserver', undefined)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          when: Date.now(),
+          from: 'bitcoin',
+          data: [
+            { time: 1, value: 60_000 },
+            { time: 2, value: 63_000 },
+          ],
+        }),
+      })),
+    )
+    render(
+      <ConfigContext.Provider
+        value={{ ...mockConfigContextValue, config: { ...mockConfigContextValue.config, currency: Currencies.EUR } }}
+      >
+        <FiatContext.Provider value={{ ...mockFiatContextValue, toFiatAmount: () => 64_000 }}>
+          <FlowContext.Provider value={mockFlowContextValue}>
+            <NavigationContext.Provider value={mockNavigationContextValue}>
+              <WalletContext.Provider value={mockWalletContextValue}>
+                <BitcoinDetail />
+              </WalletContext.Provider>
+            </NavigationContext.Provider>
+          </FlowContext.Provider>
+        </FiatContext.Provider>
+      </ConfigContext.Provider>,
+    )
+
+    expect(await screen.findByText(/% past week$/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: '1Y' }))
+    expect(await screen.findByText(/% past year$/)).toBeInTheDocument()
+  })
+
+  it('leads with your holding and names what is locked when not all of it is spendable', () => {
+    vi.stubGlobal('ResizeObserver', undefined)
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('feed unavailable')))
+    render(
+      <ConfigContext.Provider
+        value={{
+          ...mockConfigContextValue,
+          config: { ...mockConfigContextValue.config, currency: Currencies.USD, unit: Unit.BTC },
+        }}
+      >
+        <FiatContext.Provider value={{ ...mockFiatContextValue, toFiatAmount: () => 100_000 }}>
+          <FlowContext.Provider value={mockFlowContextValue}>
+            <NavigationContext.Provider value={mockNavigationContextValue}>
+              <WalletContext.Provider
+                value={{ ...mockWalletContextValue, balance: 2_450_000, availableBalance: 2_000_000 }}
+              >
+                <BitcoinDetail />
+              </WalletContext.Provider>
+            </NavigationContext.Provider>
+          </FlowContext.Provider>
+        </FiatContext.Provider>
+      </ConfigContext.Provider>,
+    )
+
+    expect(value('$2,450.00')).toBeInTheDocument()
+    const holding = document.querySelector('.asset-detail-holding-line')!
+    expect(holding).toHaveTextContent('0.02450000 BTC')
+    expect(holding).toHaveTextContent('0.00450000 BTC locked')
+    expect(holding.querySelectorAll('.quiet-zeros').length).toBe(2)
   })
 
   it('keeps the current price independent from the selected chart range', async () => {
@@ -157,17 +236,44 @@ describe('Bitcoin detail screen', () => {
 
     await waitFor(() => {
       expect(fetch).toHaveBeenCalled()
-      expect(screen.getByText('$64,000.00')).toBeInTheDocument()
+      expect(price('$64,000.00')).toBeInTheDocument()
     })
 
     fireEvent.click(screen.getByRole('tab', { name: '1Y' }))
 
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledTimes(2)
-      expect(screen.getByText('$64,000.00')).toBeInTheDocument()
+      expect(price('$64,000.00')).toBeInTheDocument()
     })
 
     expect(screen.queryByText('$40,000.00')).not.toBeInTheDocument()
+  })
+
+  it('offers Receive, Send and Swap in one row, with Scan left to Home', async () => {
+    vi.stubGlobal('ResizeObserver', vi.fn())
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('feed unavailable')))
+
+    render(
+      <ConfigContext.Provider value={mockConfigContextValue}>
+        <FiatContext.Provider value={mockFiatContextValue}>
+          <FlowContext.Provider value={mockFlowContextValue}>
+            <NavigationContext.Provider value={mockNavigationContextValue}>
+              <WalletContext.Provider value={mockWalletContextValue}>
+                <BitcoinDetail />
+              </WalletContext.Provider>
+            </NavigationContext.Provider>
+          </FlowContext.Provider>
+        </FiatContext.Provider>
+      </ConfigContext.Provider>,
+    )
+
+    const toolbar = await screen.findByRole('toolbar')
+    expect([...toolbar.querySelectorAll('button')].map((b) => b.dataset.testid)).toEqual([
+      'home-action-receive',
+      'home-action-send',
+      'asset-detail-swap',
+    ])
+    expect(screen.queryByRole('button', { name: /scan/i })).not.toBeInTheDocument()
   })
 
   it('shows an unavailable state instead of inventing chart data', async () => {
