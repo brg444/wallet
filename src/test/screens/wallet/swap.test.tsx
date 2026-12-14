@@ -1,3 +1,4 @@
+import { domMax, LazyMotion } from 'framer-motion'
 import userEvent from '@testing-library/user-event'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -111,59 +112,61 @@ function renderSwap({
   if (!('availableAssetBalances' in wallet)) walletValue.availableAssetBalances = walletValue.assetBalances
 
   const contents = (nextSwap = swap, nextWallet = walletValue) => (
-    <OperatorContext.Provider
-      value={
-        {
-          ...mockOperatorContextValue,
-          operatorInfo: { ...mockOperatorContextValue.operatorInfo, network: 'mutinynet' },
-        } as any
-      }
-    >
-      <AssetsContext.Provider value={{ isRegistered: () => true }}>
-        <NavigationContext.Provider
-          value={{ ...mockNavigationContextValue, goBack, navigate, screen: Pages.WalletSwap } as any}
-        >
-          <ConfigContext.Provider
-            value={{ ...mockConfigContextValue, config: { ...mockConfigContextValue.config, ...config } } as any}
+    <LazyMotion features={domMax}>
+      <OperatorContext.Provider
+        value={
+          {
+            ...mockOperatorContextValue,
+            operatorInfo: { ...mockOperatorContextValue.operatorInfo, network: 'mutinynet' },
+          } as any
+        }
+      >
+        <AssetsContext.Provider value={{ isRegistered: () => true }}>
+          <NavigationContext.Provider
+            value={{ ...mockNavigationContextValue, goBack, navigate, screen: Pages.WalletSwap } as any}
           >
-            <FiatContext.Provider
-              value={
-                {
-                  ...mockFiatContextValue,
-                  toFiat: (sats?: number) => ((sats ?? 0) / 100_000_000) * 100_000,
-                  ...fiat,
-                } as any
-              }
+            <ConfigContext.Provider
+              value={{ ...mockConfigContextValue, config: { ...mockConfigContextValue.config, ...config } } as any}
             >
-              <FlowContext.Provider value={{ ...mockFlowContextValue, ...flow } as any}>
-                <WalletContext.Provider value={nextWallet as any}>
-                  <SwapsContext.Provider
-                    value={
-                      {
-                        markets: [btcUsdt, btcDepix],
-                        discoveryReady: true,
-                        swapAvailable: true,
-                        swaps: [],
-                        quoteExchange,
-                        acceptSwapQuote,
-                        cancelSwap,
-                        openSwapQuotes: vi.fn().mockResolvedValue({ id: 'empty-offers', bids: [] }),
-                        cancelOpenSwapQuotes: vi.fn(),
-                        ...nextSwap,
-                      } as any
-                    }
-                  >
-                    <ToastProvider>
-                      <WalletSwap />
-                    </ToastProvider>
-                  </SwapsContext.Provider>
-                </WalletContext.Provider>
-              </FlowContext.Provider>
-            </FiatContext.Provider>
-          </ConfigContext.Provider>
-        </NavigationContext.Provider>
-      </AssetsContext.Provider>
-    </OperatorContext.Provider>
+              <FiatContext.Provider
+                value={
+                  {
+                    ...mockFiatContextValue,
+                    toFiat: (sats?: number) => ((sats ?? 0) / 100_000_000) * 100_000,
+                    ...fiat,
+                  } as any
+                }
+              >
+                <FlowContext.Provider value={{ ...mockFlowContextValue, ...flow } as any}>
+                  <WalletContext.Provider value={nextWallet as any}>
+                    <SwapsContext.Provider
+                      value={
+                        {
+                          markets: [btcUsdt, btcDepix],
+                          discoveryReady: true,
+                          swapAvailable: true,
+                          swaps: [],
+                          quoteExchange,
+                          acceptSwapQuote,
+                          cancelSwap,
+                          openSwapQuotes: vi.fn().mockResolvedValue({ id: 'empty-offers', bids: [] }),
+                          cancelOpenSwapQuotes: vi.fn(),
+                          ...nextSwap,
+                        } as any
+                      }
+                    >
+                      <ToastProvider>
+                        <WalletSwap />
+                      </ToastProvider>
+                    </SwapsContext.Provider>
+                  </WalletContext.Provider>
+                </FlowContext.Provider>
+              </FiatContext.Provider>
+            </ConfigContext.Provider>
+          </NavigationContext.Provider>
+        </AssetsContext.Provider>
+      </OperatorContext.Provider>
+    </LazyMotion>
   )
   const view = render(contents())
   return {

@@ -1,5 +1,13 @@
 import '@testing-library/jest-dom/vitest'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
+import { loadLanguage } from '../lib/i18n'
+import { Language } from '../lib/types'
+
+// Preload lazy non-English locales once per worker so synchronous translate(Language.Spanish/Portuguese, ...)
+// calls in unit tests work identically to production after LanguageProvider loads the chunk.
+beforeAll(async () => {
+  await Promise.all([loadLanguage(Language.Spanish), loadLanguage(Language.Portuguese)])
+})
 
 // Some tests opt out of jsdom (`@vitest-environment node`) because a
 // dependency's instanceof checks break across jsdom's realm boundary; every

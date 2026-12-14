@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { BrantaEnvironment, BrantaService, VerifyStatus, type Payment, type VerifyResult } from '@branta-ops/branta'
+import { BrantaEnvironment, BrantaService, type Payment } from '@branta-ops/branta'
 import Button from '../../../components/Button'
 import ErrorMessage from '../../../components/Error'
 import ButtonsOnBottom from '../../../components/ButtonsOnBottom'
@@ -23,28 +23,25 @@ import {
   fromSatoshis,
   prettyAmount,
   prettyFiatAmount,
-  prettyNumber,
   satsFromEntry,
   textFromSats,
   toSatoshis,
 } from '../../../lib/format'
 import Content from '../../../components/Content'
 import FlexCol from '../../../components/FlexCol'
-import FlexRow from '../../../components/FlexRow'
 import Keyboard, { KeyboardInputMode } from '../../../components/Keyboard'
 import Text from '../../../components/Text'
-import Shadow from '../../../components/Shadow'
 import Scanner from '../../../components/Scanner'
 import LoadingLogo from '../../../components/LoadingLogo'
 import { consoleError } from '../../../lib/logs'
-import { Addresses, AssetOption, Themes, Unit } from '../../../lib/types'
+import { Addresses, AssetOption, Unit } from '../../../lib/types'
 import { operatorErrorText, getReceivingAddresses } from '../../../lib/operator'
 import { isMobileBrowser } from '../../../lib/browser'
 import { ConfigContext } from '../../../providers/config'
 import { FiatContext } from '../../../providers/fiat'
 import { ArkNote, AssetDetails, isValidArkAddress, type NetworkName } from '@arkade-os/sdk'
 import { LimitsContext } from '../../../providers/limits'
-import { createLnurlClient, isValidLnUrl, LnurlError, type PayRequest } from '@arkade-os/lnurl-client'
+import { createLnurlClient, isValidLnUrl, LnurlError } from '@arkade-os/lnurl-client'
 import { lnurlPayableRanges } from '@arkade-os/lnurl-client/arkade'
 import { fetchArkAddress } from '../../../lib/lnurl'
 import { extractError } from '../../../lib/error'
@@ -59,31 +56,19 @@ import OpenInApp from '../../AppIntent/OpenInApp'
 import { decodeBip21, isBip21 } from '../../../lib/bip21'
 import { InfoLine } from '../../../components/Info'
 import { atomicToUnits, prettyAssetAmount, unitsToAtomic } from '../../../lib/assets'
-import SheetModal from '../../../components/SheetModal'
 import { AnimatePresence, m } from 'framer-motion'
 import { overlaySlideUp, overlayStyle } from '../../../lib/animations'
 import { useReducedMotion } from '../../../hooks/useReducedMotion'
-import TokenLogo, { tokenLogoTickerForTicker } from '../../../components/TokenLogo'
-import {
-  designatedAccountCurrency,
-  normalizeAssetMinorUnits,
-  rawAssetPresentation,
-  verifiedDesignatedCurrency,
-} from '../../../lib/accountAssets'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../../../components/ui/dropdown-menu'
-import { hapticLight } from '../../../lib/haptics'
+import { normalizeAssetMinorUnits, rawAssetPresentation, verifiedDesignatedCurrency } from '../../../lib/accountAssets'
 import { testDomains } from '../../../lib/constants'
-import UnverifiedBadge from '../../../components/UnverifiedBadge'
 import { useTranslation } from '../../../providers/language'
 import ContactPicker from '../../../components/ContactPicker'
 import Checkbox from '../../../components/Checkbox'
-import InputContainer from '../../../components/InputContainer'
 import { contactForAddress, isReusableContact, sendDestination } from '../../../lib/contacts'
+import { brantaCard, isPlainOnchainTypedRecipient, noTarget, type LnUrlConditions } from './sendHelpers'
+import { BrantaVerificationCard, SendAssetDropdown, SendContactSheet, SendReserveSheet } from './SendFormComponents'
+
+export { brantaCard, isPlainOnchainTypedRecipient }
 
 const isProductionEnv = !testDomains.some((d) => window.location.hostname.includes(d))
 
@@ -92,99 +77,6 @@ const brantaClient = new BrantaService({
 })
 
 const lnurlClient = createLnurlClient()
-
-// resolve() spreads the raw server body, so transferAmounts survives at runtime though PayRequest omits it
-type LnUrlConditions = PayRequest & {
-  sendRanges: { min: number; max: number }[]
-  transferAmounts?: { method: string; available: boolean }[]
-}
-
-/** Spread before the one target a recipient sets, so the previous one cannot be paid instead. */
-const noTarget = {
-  address: undefined,
-  arkAddress: undefined,
-  invoice: undefined,
-  lnUrl: undefined,
-  pendingLnSend: undefined,
-}
-
-// decodeBip21 ignores these, but the SDK can verify an on-chain URI that carries both;
-// it matches decoded, lowercased names, so this must too
-const hasBrantaParams = (value: string): boolean => {
-  const query = value.includes('?') ? value.slice(value.indexOf('?') + 1) : ''
-  const names = new Set([...new URLSearchParams(query).keys()].map((name) => name.toLowerCase()))
-  return names.has('branta_id') && names.has('branta_secret')
-}
-
-export const isPlainOnchainTypedRecipient = (value: string): boolean => {
-  if (isBTCAddress(value)) return true
-  if (!isBip21(value.toLowerCase())) return false
-
-  try {
-    const decoded = decodeBip21(value)
-    return Boolean(
-      decoded.address &&
-        isBTCAddress(decoded.address) &&
-        !decoded.arkAddress &&
-        !decoded.invoice &&
-        !decoded.lnUrl &&
-        !decoded.assetId &&
-        !hasBrantaParams(value),
-    )
-  } catch {
-    return false
-  }
-}
-
-const isHttpsUrl = (val: unknown): boolean => typeof val === 'string' && val.startsWith('https://')
-
-// only a match earns the card; unknown, tampered and incomplete all show nothing
-export const brantaCard = (result: VerifyResult): { payment: Payment; verifyUrl?: string } | null => {
-  const payment = result.status === VerifyStatus.Match ? result.payments[0] : undefined
-  if (!payment) return null
-  return {
-    payment: {
-      ...payment,
-      platformLogoUrl: isHttpsUrl(payment.platformLogoUrl) ? payment.platformLogoUrl : undefined,
-      platformLogoLightUrl: isHttpsUrl(payment.platformLogoLightUrl) ? payment.platformLogoLightUrl : undefined,
-    },
-    verifyUrl: isHttpsUrl(result.verifyUrl) ? result.verifyUrl : undefined,
-  }
-}
-
-function AssetIcon({ asset }: { asset: AssetOption | null }) {
-  const { operatorInfo } = useContext(OperatorContext)
-  const { isVerifiedAsset } = useContext(WalletContext)
-  // official token logos are pinned to verified asset IDs, not self-reported
-  // tickers; designated assets wear their currency account's flag
-  const verified = Boolean(asset) && isVerifiedAsset(asset!.assetId)
-  const currency = verified ? designatedAccountCurrency(operatorInfo.network, asset!.assetId) : undefined
-  const tokenTicker = !asset
-    ? 'BTC'
-    : currency
-      ? tokenLogoTickerForTicker(currency)
-      : verified
-        ? tokenLogoTickerForTicker(asset.ticker)
-        : null
-
-  if (tokenTicker) {
-    return (
-      <span className='send-asset-icon' aria-hidden='true'>
-        <TokenLogo ticker={tokenTicker} />
-      </span>
-    )
-  }
-
-  if (asset?.icon) {
-    return <img className='send-asset-icon' src={asset.icon} alt='' />
-  }
-
-  return (
-    <span className='send-asset-icon send-asset-icon--fallback' aria-hidden='true'>
-      {asset?.ticker?.[0] ?? 'A'}
-    </span>
-  )
-}
 
 export default function SendForm() {
   const { operatorInfo } = useContext(OperatorContext)
@@ -813,7 +705,7 @@ export default function SendForm() {
 
   if (!svcWallet) return <LoadingLogo text={t('common.loading')} />
 
-  const handleError = (err: any) => {
+  const handleError = (err: unknown) => {
     consoleError(err, 'error sending payment')
     setError(extractError(err))
     setProcessing(false)
@@ -1227,123 +1119,27 @@ export default function SendForm() {
                   {t('send.verifyingAddress')}
                 </Text>
               ) : null}
-              {brantaPayment
-                ? (() => {
-                    const card = (
-                      <Shadow>
-                        <FlexRow between padding='0.75rem'>
-                          <FlexCol gap='0.1rem'>
-                            <Text smaller>{brantaPayment.platform}</Text>
-                            {brantaPayment.description ? (
-                              <Text smaller color='neutral-500'>
-                                {brantaPayment.description}
-                              </Text>
-                            ) : null}
-                            <Text smaller color='neutral-500'>
-                              {t('send.verifiedByBranta')}
-                            </Text>
-                          </FlexCol>
-                          {(() => {
-                            const logoUrl =
-                              effectiveTheme === Themes.Light
-                                ? (brantaPayment.platformLogoLightUrl ?? brantaPayment.platformLogoUrl)
-                                : brantaPayment.platformLogoUrl
-                            return logoUrl ? (
-                              <img src={logoUrl} alt={brantaPayment.platform} width={48} height={48} />
-                            ) : null
-                          })()}
-                        </FlexRow>
-                      </Shadow>
-                    )
-                    // Only wrap in an anchor when there's a real verify URL; an <a> without href is a
-                    // placeholder link that screen readers may still announce.
-                    return brantaVerifyUrl ? (
-                      <a
-                        href={brantaVerifyUrl}
-                        target='_blank'
-                        rel='noreferrer'
-                        style={{ textDecoration: 'none', display: 'block', cursor: 'pointer' }}
-                      >
-                        {card}
-                      </a>
-                    ) : (
-                      card
-                    )
-                  })()
-                : null}
+              {brantaPayment ? (
+                <BrantaVerificationCard
+                  payment={brantaPayment}
+                  verifyUrl={brantaVerifyUrl}
+                  effectiveTheme={effectiveTheme}
+                />
+              ) : null}
               {verifiedAssetOptions.length > 0 || selectedAsset ? (
-                <FlexCol gap='0.5rem' className='send-asset-field'>
-                  <Text smaller color='neutral-500'>
-                    {t('send.asset')}
-                  </Text>
-                  <DropdownMenu
-                    open={showAssetSelector}
-                    onOpenChange={(open: any) => {
-                      if (open) hapticLight()
-                      setShowAssetSelector(open)
-                    }}
-                    modal={false}
-                  >
-                    <DropdownMenuTrigger
-                      aria-expanded={showAssetSelector}
-                      className='send-asset-trigger'
-                      data-testid='asset-selector'
-                    >
-                      <span className='send-asset-trigger__main'>
-                        <AssetIcon asset={activeAsset} />
-                        <span className='send-asset-trigger__copy'>
-                          <span className='send-asset-trigger__name'>
-                            {selectedAssetLabel}
-                            {activeAsset && !isVerifiedAsset(activeAsset.assetId) ? <UnverifiedBadge /> : null}
-                          </span>
-                          <span className='send-asset-trigger__balance'>{selectedAssetBalance}</span>
-                        </span>
-                      </span>
-                      <span className='send-asset-trigger__chevron' aria-hidden='true'>
-                        {showAssetSelector ? '▲' : '▼'}
-                      </span>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className='send-asset-menu' align='start' side='bottom' sideOffset={8}>
-                      <FlexCol gap='0.25rem'>
-                        {activeAsset ? (
-                          <DropdownMenuItem className='send-asset-option' onClick={() => handleSelectAsset(null)}>
-                            <span className='send-asset-option__main'>
-                              <AssetIcon asset={null} />
-                              <span>
-                                <span className='send-asset-option__name'>{t('send.bitcoin')}</span>
-                              </span>
-                            </span>
-                            <span className='send-asset-option__amount'>{prettyUnitBalance(liquidBalance)}</span>
-                          </DropdownMenuItem>
-                        ) : null}
-                        {verifiedAssetOptions
-                          .filter(
-                            (asset) =>
-                              asset.assetId !== activeAsset?.assetId &&
-                              asset.assetId !== sendInfo.account?.source.assetId,
-                          )
-                          .map((asset) => (
-                            <DropdownMenuItem
-                              key={asset.assetId}
-                              className='send-asset-option'
-                              onClick={() => handleSelectAsset(asset)}
-                              data-testid={`asset-${asset.ticker.toLowerCase()}-option`}
-                            >
-                              <span className='send-asset-option__main'>
-                                <AssetIcon asset={asset} />
-                                <span>
-                                  <span className='send-asset-option__name'>{assetLabelFor(asset)}</span>
-                                </span>
-                              </span>
-                              <span className='send-asset-option__amount'>
-                                {prettyAssetAmount(asset.balance, asset.decimals)} {asset.ticker}
-                              </span>
-                            </DropdownMenuItem>
-                          ))}
-                      </FlexCol>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </FlexCol>
+                <SendAssetDropdown
+                  open={showAssetSelector}
+                  onOpenChange={setShowAssetSelector}
+                  activeAsset={activeAsset}
+                  selectedAssetLabel={selectedAssetLabel}
+                  selectedAssetBalance={selectedAssetBalance}
+                  verifiedAssetOptions={verifiedAssetOptions}
+                  accountSourceAssetId={sendInfo.account?.source.assetId}
+                  liquidBalanceLabel={prettyUnitBalance(liquidBalance)}
+                  assetLabelFor={assetLabelFor}
+                  isVerifiedAsset={isVerifiedAsset}
+                  onSelectAsset={handleSelectAsset}
+                />
               ) : null}
               <FlexCol gap='0.5rem'>
                 <InputAmount
@@ -1374,38 +1170,20 @@ export default function SendForm() {
           <Button onClick={handleContinue} label={label} disabled={buttonDisabled} />
         </ButtonsOnBottom>
       </div>
-      <SheetModal isOpen={showReserveModal} onClose={() => setShowReserveModal(false)}>
-        <FlexCol gap='1rem'>
-          <Text bold>{t('send.balanceReserve')}</Text>
-          <Text color='neutral-500' small wrap>
-            {t('send.balanceReserveText', { dust: operatorInfo.dust.toString(), max: prettyNumber(liquidBalance) })}
-          </Text>
-          <FlexCol gap='0.5rem'>
-            <Button onClick={confirmSendAll} label={t('send.sendMax')} />
-            <Button onClick={() => setShowReserveModal(false)} label={t('common.cancel')} secondary />
-          </FlexCol>
-        </FlexCol>
-      </SheetModal>
-      <SheetModal
-        ariaLabel={t('contacts.save')}
+      <SendReserveSheet
+        isOpen={showReserveModal}
+        dust={operatorInfo.dust}
+        liquidBalance={liquidBalance}
+        onConfirm={confirmSendAll}
+        onClose={() => setShowReserveModal(false)}
+      />
+      <SendContactSheet
         isOpen={Boolean(contactSheetFor)}
+        contactName={contactName}
+        onContactNameChange={setContactName}
+        onConfirm={confirmSaveAsContact}
         onClose={() => setContactSheetFor(undefined)}
-      >
-        <div className='contact-form'>
-          <p className='settings-section-label'>{t('contacts.save')}</p>
-          <InputContainer label={t('contacts.name')}>
-            <input
-              id='send-contact-name'
-              className='input'
-              aria-label={t('contacts.name')}
-              value={contactName}
-              onChange={(e) => setContactName(e.target.value)}
-            />
-          </InputContainer>
-          <Button label={t('contacts.save')} onClick={confirmSaveAsContact} />
-          <Button label={t('common.cancel')} secondary onClick={() => setContactSheetFor(undefined)} />
-        </div>
-      </SheetModal>
+      />
     </>
   )
 }
