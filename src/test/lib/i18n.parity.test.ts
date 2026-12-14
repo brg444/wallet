@@ -43,6 +43,8 @@ const keepEnglishTermAllowList = new Set([
   'transaction.swap',
   'transaction.totalTicker',
   'vtxos.subdust',
+  'wallet.chartRange1m',
+  'wallet.chartRange3m',
   'wallet.wallet',
 ])
 

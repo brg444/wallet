@@ -20,6 +20,8 @@ import { appIntentHandoff, nextAppIntentNavigation, redirectToCallback } from '.
 import { defaultPassword } from './lib/constants'
 import { consoleError } from './lib/logs'
 import DesktopWalletShell from './components/DesktopWalletShell'
+import DesktopOnboard from './components/DesktopOnboard'
+import { useIsDesktop } from './hooks/useIsDesktop'
 import { OptionsContext } from './providers/options'
 import { SettingsOptions } from './lib/types'
 import { canOpenWithCachedOperator } from './lib/operator'
@@ -52,6 +54,24 @@ const DESKTOP_WALLET_PAGES = new Set([
   Pages.Wallet,
   Pages.WalletSwap,
 ])
+const DESKTOP_WIDE_PAGES = new Set([Pages.Wallet, Pages.Activity, Pages.Settings])
+const DESKTOP_ONBOARD_PAGES = new Set([
+  Pages.Init,
+  Pages.InitConnect,
+  Pages.InitPassword,
+  Pages.InitRestore,
+  Pages.InitSuccess,
+  Pages.Unlock,
+  Pages.Unavailable,
+])
+const DESKTOP_PANEL_PAGES = new Set([
+  Pages.ReceiveQRCode,
+  Pages.ReceiveSuccess,
+  Pages.SendForm,
+  Pages.SendDetails,
+  Pages.SendSuccess,
+])
+
 export const appReloader = {
   reload: () => window.location.reload(),
 }
@@ -77,6 +97,7 @@ export default function App() {
   const { operatorInfo } = useContext(OperatorContext)
   const { configLoaded } = useContext(ConfigContext)
   const { direction, navigate, screen } = useContext(NavigationContext)
+  const desktop = useIsDesktop()
   const { appIntent, initInfo, resetFlow, sendInfo, setAppIntent, setSendInfo } = useContext(FlowContext)
   const { option } = useContext(OptionsContext)
   const {
@@ -379,8 +400,13 @@ export default function App() {
     )
 
   const usesDesktopWalletShell = DESKTOP_WALLET_PAGES.has(page)
+  const panelOverHome = desktop && DESKTOP_PANEL_PAGES.has(page)
   const isDesktopRoot =
     page === Pages.Wallet || page === Pages.Activity || (page === Pages.Settings && option === SettingsOptions.Menu)
+  const dismissToWallet = () => {
+    resetFlow()
+    navigate(Pages.Wallet)
+  }
   const animatedPage = (
     <PageAnimWrapper animated={shouldAnimatePage} direction={effectiveDirection}>
       <PageTransition key={String(page)} direction={direction} pageKey={String(page)}>
@@ -391,19 +417,34 @@ export default function App() {
 
   return (
     <div className='page' data-testid='app'>
-      {usesDesktopWalletShell ? (
+      {panelOverHome ? (
+        <>
+          <DesktopWalletShell page={Pages.Wallet} logoVisible={!bootAnimActive} />
+          <main className='desktop-wallet-main desktop-wallet-main--root desktop-wallet-main--wide'>
+            {pageComponent(Pages.Wallet)}
+          </main>
+          <div className='desktop-panel-scrim' aria-hidden='true' onClick={dismissToWallet} />
+          <div className='desktop-panel' data-testid='desktop-panel'>
+            {animatedPage}
+          </div>
+        </>
+      ) : usesDesktopWalletShell ? (
         <>
           <DesktopWalletShell page={page} logoVisible={!bootAnimActive} />
           <main
             className={
               isDesktopRoot
-                ? 'desktop-wallet-main desktop-wallet-main--root'
+                ? DESKTOP_WIDE_PAGES.has(page)
+                  ? 'desktop-wallet-main desktop-wallet-main--root desktop-wallet-main--wide'
+                  : 'desktop-wallet-main desktop-wallet-main--root'
                 : 'desktop-wallet-main desktop-wallet-main--panel'
             }
           >
             {animatedPage}
           </main>
         </>
+      ) : desktop && DESKTOP_ONBOARD_PAGES.has(page) ? (
+        <DesktopOnboard>{animatedPage}</DesktopOnboard>
       ) : (
         animatedPage
       )}

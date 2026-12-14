@@ -37,11 +37,13 @@ const TransactionLine = ({
   onClick,
   isFirst,
   mode,
+  selected,
 }: {
   tx: Tx
   onClick: () => void
   isFirst?: boolean
   mode: 'virtual' | 'static'
+  selected?: boolean
 }) => {
   const { config } = useContext(ConfigContext)
   const { toFiatAmount } = useContext(FiatContext)
@@ -204,7 +206,8 @@ const TransactionLine = ({
 
   return (
     <div
-      className={`activity-row ${isFirst ? 'activity-row--first' : ''} activity-row--${mode}`}
+      className={`activity-row ${isFirst ? 'activity-row--first' : ''} activity-row--${mode}${selected ? ' activity-row--selected' : ''}`}
+      aria-current={selected || undefined}
       style={{ borderTop: isFirst ? 'none' : border }}
       onClick={onClick}
     >
@@ -246,6 +249,12 @@ function SwapAmountInfo({
   )
 }
 
+export function activityRowId(tx: Tx, index?: number): string {
+  if (tx.historyKey) return tx.historyKey
+  const txKey = [tx.roundTxid, tx.redeemTxid, tx.boardingTxid].filter(Boolean).join('-') || 'tx'
+  return index === undefined ? txKey : `${txKey}-${index}`
+}
+
 interface TransactionsListProps {
   /** Show only transactions for a specific asset. Use 'btc' for bitcoin-only activity. */
   assetIdFilter?: string | string[]
@@ -257,6 +266,14 @@ interface TransactionsListProps {
   mode?: 'virtual' | 'static'
   /** Max number of transactions to show (only applies when mode='static'). */
   limit?: number
+  /** Show only rows this returns true for (desktop Activity's search and date range). */
+  predicate?: (tx: Tx) => boolean
+  /** Called in place of opening the transaction page, for a list beside its own detail pane. */
+  onSelect?: (tx: Tx) => void
+  /** The row shown as selected, by activityRowId. */
+  selectedId?: string
+  /** What scrolls the list; the page's .content unless the list sits in a pane of its own. */
+  scrollSelector?: string
 }
 
 export default function TransactionsList({
@@ -265,6 +282,10 @@ export default function TransactionsList({
   typeFilter,
   mode = 'virtual',
   limit,
+  predicate,
+  onSelect,
+  selectedId,
+  scrollSelector = '.content',
 }: TransactionsListProps) {
   const { setTxInfo } = useContext(FlowContext)
   const { navigate } = useContext(NavigationContext)
@@ -275,6 +296,7 @@ export default function TransactionsList({
     .filter((tx) => !addressFilter || contactAddressForActivity(tx) === addressFilter)
     .filter((tx) => matchesAssetFilter(tx, assetIdFilter))
     .filter((tx) => !typeFilter || tx.type === typeFilter)
+    .filter((tx) => !predicate || predicate(tx))
   const txs = mode === 'static' && limit ? visibleTxs.slice(0, limit) : visibleTxs
 
   const focusedRef = useRef(false)
@@ -282,9 +304,7 @@ export default function TransactionsList({
   const parentRef = useRef<HTMLDivElement>(null)
   const [scrollMargin, setScrollMargin] = useState(0)
 
-  // The list has no bounded height of its own, so the page's .content is what
-  // actually scrolls. Virtualize against it, or every row is "visible".
-  const getScrollElement = () => parentRef.current?.closest<HTMLElement>('.content') ?? null
+  const getScrollElement = () => parentRef.current?.closest<HTMLElement>(scrollSelector) ?? null
 
   const virtualizer = useVirtualizer({
     count: txs.length,
@@ -295,25 +315,16 @@ export default function TransactionsList({
     scrollMargin,
   })
 
-  // Distance from the top of the scroll content to the list (filter and padding
-  // sit above it). Measured once on mount: switching the Activity filter remounts
-  // the list, and a small drift (e.g. the filter appearing later) stays within overscan.
   useLayoutEffect(() => {
     const list = parentRef.current
-    const scrollElement = list?.closest<HTMLElement>('.content')
+    const scrollElement = list?.closest<HTMLElement>(scrollSelector)
     if (!list || !scrollElement) return
     setScrollMargin(
       list.getBoundingClientRect().top - scrollElement.getBoundingClientRect().top + scrollElement.scrollTop,
     )
-  }, [])
+  }, [scrollSelector])
 
-  // The key doubles as a DOM id read back with getElementById, which handles
-  // the ':' in an activity id — do not switch those lookups to querySelector.
-  const key = (tx: Tx, index: number) => {
-    if (tx.historyKey) return tx.historyKey
-    const txKey = [tx.roundTxid, tx.redeemTxid, tx.boardingTxid].filter(Boolean).join('-') || 'tx'
-    return `${txKey}-${index}`
-  }
+  const key = (tx: Tx, index: number) => activityRowId(tx, index)
 
   const focusRow = (index: number) => {
     if (index < 0 || index >= txs.length) return
@@ -361,6 +372,10 @@ export default function TransactionsList({
 
   const handleClick = (tx: Tx) => {
     hapticSubtle()
+    if (onSelect) {
+      onSelect(tx)
+      return
+    }
     setTxInfo(tx)
     navigate(Pages.Transaction)
   }
@@ -429,6 +444,7 @@ export default function TransactionsList({
                     tx={tx}
                     isFirst={virtualItem.index === 0}
                     mode={mode}
+                    selected={selectedId !== undefined && k === selectedId}
                   />
                 </Focusable>
               </div>

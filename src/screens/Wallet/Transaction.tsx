@@ -1,3 +1,4 @@
+import type { Tx } from '../../lib/types'
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import Button from '../../components/Button'
 import ButtonsOnBottom from '../../components/ButtonsOnBottom'
@@ -54,10 +55,11 @@ import {
 } from '../../components/ui/alert-dialog'
 import { BackupContext } from '@/providers/backup'
 
-export default function Transaction() {
+export default function Transaction({ embedded = false, row }: { embedded?: boolean; row?: Tx } = {}) {
   const { backupContacts } = useContext(BackupContext)
   const { utxoTxsAllowed, vtxoTxsAllowed } = useContext(LimitsContext)
-  const { txInfo } = useContext(FlowContext)
+  const { txInfo: flowTx } = useContext(FlowContext)
+  const txInfo = row ?? flowTx
   const { cancelSwap, recoverSwap, swaps } = useContext(SwapsContext)
   const { operatorInfo, calcBestMarketHour } = useContext(OperatorContext)
   const { assetMetadataCache, isVerifiedAsset, settlePreconfirmed, vtxos, vtxoManager, wallet, svcWallet } =
@@ -549,7 +551,7 @@ export default function Transaction() {
 
   return (
     <>
-      <Header text={t('wallet.transaction')} back />
+      {embedded ? null : <Header text={t('wallet.transaction')} back />}
       {settling ? <WaitingForRound settle /> : body}
       <Buttons />
     </>

@@ -23,6 +23,8 @@ import AssetsSection, { useHomeAccountRows } from './AssetsSection'
 import AccountPickerSheet, { type AccountAction, useAccountAction } from './AccountPickerSheet'
 import { hasSpendable } from './accountSend'
 import HomeRecent from './HomeRecent'
+import BalanceChart from './BalanceChart'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { usePortfolioBalanceDisplay } from '../../hooks/usePortfolioBalanceDisplay'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { BackupContext } from '@/providers/backup'
@@ -49,6 +51,7 @@ export default function Wallet() {
   } = usePortfolioBalanceDisplay()
   const { accountRows, portfolioRows } = useHomeAccountRows()
   const openAccountAction = useAccountAction()
+  const desktop = useIsDesktop()
   const prefersReducedMotion = useReducedMotion()
   const shouldStagger = useRef(isInitialLoad).current
 
@@ -129,6 +132,88 @@ export default function Wallet() {
     }
   }, [prefersReducedMotion])
 
+  const notices = hasHomeNotices ? (
+    <WalletStaggerChild animate={shouldStagger}>
+      <FlexCol gap='0.75rem'>
+        {nudge}
+        <DismissibleBanner
+          id='pwa-install'
+          icon={<HomeIcon />}
+          title={t('wallet.addArkadeToHome')}
+          description={pwaDescription}
+          action={
+            canPromptInstall()
+              ? {
+                  label: t('wallet.install'),
+                  onClick: async () => {
+                    const outcome = await promptPwaInstall().catch(() => null)
+                    if (outcome) dismissPwaBanner()
+                  },
+                }
+              : undefined
+          }
+          onDismiss={dismissPwaBanner}
+          visible={pwaBannerVisible}
+        />
+      </FlexCol>
+    </WalletStaggerChild>
+  ) : null
+
+  const picker = (
+    <AccountPickerSheet
+      action={pickerAction}
+      rows={pickerAction === 'send' ? sendRows : accountRows}
+      portfolioRows={portfolioRows}
+      onClose={() => setPickerAction(undefined)}
+    />
+  )
+
+  if (desktop) {
+    return (
+      <Content className='wallet-home-content wallet-home-content--desktop'>
+        <Padded>
+          {announcement}
+          <WalletStaggerContainer animate={shouldStagger} className='home-desk' hold={bootAnimActive}>
+            <div className='home-desk__main'>
+              <WalletStaggerChild animate={shouldStagger} className='home-desk__top'>
+                <PortfolioHero ref={balanceRef} collapseProgress={0} />
+                <HomeQuickActions
+                  onReceive={handleReceive}
+                  onSend={handleSend}
+                  receiveDisabled={operatorUnavailable}
+                  sendDisabled={operatorUnavailable}
+                />
+              </WalletStaggerChild>
+              <div role='status'>
+                <ErrorMessage
+                  error={operatorInfo.unreachable || Boolean(operatorRevalidationFailed)}
+                  text={
+                    operatorInfo.unreachable
+                      ? operatorErrorText(operatorInfo, t('wallet.showingLastSyncedData'), t('errors.outdatedWallet'))
+                      : t('wallet.operatorSignerUnverified')
+                  }
+                />
+              </div>
+              {notices}
+              <WalletStaggerChild animate={shouldStagger}>
+                <BalanceChart />
+              </WalletStaggerChild>
+            </div>
+            <div className='home-desk__side'>
+              <WalletStaggerChild animate={shouldStagger} className='home-stack__section'>
+                <AssetsSection />
+              </WalletStaggerChild>
+              <WalletStaggerChild animate={shouldStagger} className='home-stack__section'>
+                <HomeRecent />
+              </WalletStaggerChild>
+            </div>
+          </WalletStaggerContainer>
+        </Padded>
+        {picker}
+      </Content>
+    )
+  }
+
   return (
     <Content className={homeScrolled ? 'wallet-home-content wallet-home-content--scrolled' : 'wallet-home-content'}>
       <Padded>
@@ -163,32 +248,7 @@ export default function Wallet() {
               sendDisabled={operatorUnavailable}
             />
           </WalletStaggerChild>
-          {hasHomeNotices ? (
-            <WalletStaggerChild animate={shouldStagger}>
-              <FlexCol gap='0.75rem'>
-                {nudge}
-                <DismissibleBanner
-                  id='pwa-install'
-                  icon={<HomeIcon />}
-                  title={t('wallet.addArkadeToHome')}
-                  description={pwaDescription}
-                  action={
-                    canPromptInstall()
-                      ? {
-                          label: t('wallet.install'),
-                          onClick: async () => {
-                            const outcome = await promptPwaInstall().catch(() => null)
-                            if (outcome) dismissPwaBanner()
-                          },
-                        }
-                      : undefined
-                  }
-                  onDismiss={dismissPwaBanner}
-                  visible={pwaBannerVisible}
-                />
-              </FlexCol>
-            </WalletStaggerChild>
-          ) : null}
+          {notices}
           <WalletStaggerChild animate={shouldStagger} className='home-stack__section'>
             <AssetsSection />
           </WalletStaggerChild>
@@ -197,12 +257,7 @@ export default function Wallet() {
           </WalletStaggerChild>
         </WalletStaggerContainer>
       </Padded>
-      <AccountPickerSheet
-        action={pickerAction}
-        rows={pickerAction === 'send' ? sendRows : accountRows}
-        portfolioRows={portfolioRows}
-        onClose={() => setPickerAction(undefined)}
-      />
+      {picker}
     </Content>
   )
 }
