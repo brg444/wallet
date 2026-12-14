@@ -17,6 +17,7 @@ import ErrorMessage from '../../components/Error'
 import { hasChatwootVars, setChatwootLocale, getChatwootLocale } from '../../lib/chatwoot'
 import { getDefaultAddress } from '../../lib/address'
 import { gitCommit } from '../../_gitCommit'
+import { fromRuntimeEnv } from '../../lib/constants'
 import { useTranslation } from '../../providers/language'
 
 export default function Support() {
@@ -106,7 +107,7 @@ export default function Support() {
       btc_boarding_address: addresses.boardingAddr || 'not available',
       // Chatwoot's existing attribute name, kept on the wire only
       ark_server_url: operatorInfo.url || config.operatorUrl || 'not available',
-      app_version: import.meta.env.VITE_APP_VERSION || 'not available',
+      app_version: fromRuntimeEnv(import.meta.env.VITE_APP_VERSION) || 'not available',
       explorer_url: wallet.network ? getWebExplorerURL(wallet.network as NetworkName) : 'not available',
       build_version: buildVersion,
       sdk_version: sdkVersion,

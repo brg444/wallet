@@ -1,19 +1,10 @@
 import { ReactNode, createContext, useContext, useEffect, useState } from 'react'
 import { readWalletFromStorage } from '../lib/storage'
-import { OperatorInfo as SdkOperatorInfo, ScheduledSession } from '@arkade-os/sdk'
-import { emptyOperatorInfo, getOperatorInfo } from '../lib/operator'
+import { ScheduledSession } from '@arkade-os/sdk'
+import { emptyOperatorInfo, getOperatorInfo, type OperatorInfo } from '../lib/operator'
 import { ConfigContext } from './config'
 
-export type OperatorInfo = SdkOperatorInfo & {
-  unreachable: boolean
-  url: string
-  retryable?: boolean
-  // Set when the server rejected us with BUILD_VERSION_TOO_OLD: the client is
-  // too old to talk to this server (it fails even getInfo, so it also reads as
-  // `unreachable`). `minBuildVersion` is the server's advertised minimum, if any.
-  outdated?: boolean
-  minBuildVersion?: string
-}
+export type { OperatorInfo }
 
 interface OperatorContextProps {
   operatorInfo: OperatorInfo

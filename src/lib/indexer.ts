@@ -1,5 +1,5 @@
 import { RestIndexerProvider } from '@arkade-os/sdk'
-import { OperatorInfo } from '../providers/operator'
+import { OperatorInfo } from './operator'
 
 const STORAGE_KEY = 'commitmentTxs'
 

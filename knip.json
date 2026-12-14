@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/index.tsx!",
+    "src/wallet-service-worker.ts!",
+    "vite.config.ts",
+    "vite.worker.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}!"],
+  "ignore": ["src/_gitCommit.ts", "src/shims/node-crypto.ts", "src/vite-env.d.ts", "src/vite-plugin-eslint.d.ts"],
+  "ignoreDependencies": [
+    "@fontsource-variable/geist",
+    "tw-animate-css",
+    "@tailwindcss/vite",
+    "tailwindcss",
+    "baseline-browser-mapping"
+  ]
+}

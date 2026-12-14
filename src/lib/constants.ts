@@ -10,7 +10,7 @@ export const testOperatorUrl = 'https://mutinynet.arkade.sh'
 export const mainOperatorUrl = 'https://arkade.computer'
 export const defaultPassword = 'noah'
 export const minSatsToNudge = 100_000
-export const maxPercentage = import.meta.env.VITE_MAX_PERCENTAGE ?? 10
+export const maxPercentage = Number(import.meta.env.VITE_MAX_PERCENTAGE) || 10
 export const enableChainSwapsReceive = import.meta.env.VITE_CHAIN_SWAPS_RECEIVE_ENABLED === 'true'
 
 export const fromRuntimeEnv = (value: string | undefined): string | undefined =>
@@ -149,7 +149,7 @@ export const isExecutorEnabled = (): boolean => fromRuntimeEnv(import.meta.env.V
 
 // With an Executor, deposits to the boarding address are boarded, and the coins renewed, while the wallet is offline.
 export const getExecutorUrlForNetwork = (network: NetworkName): string | undefined =>
-  serviceUrlForNetwork(import.meta.env.VITE_EXECUTOR_URL, EXECUTOR_URL, network)
+  serviceUrlForNetwork(fromRuntimeEnv(import.meta.env.VITE_EXECUTOR_URL), EXECUTOR_URL, network)
 
 const EXECUTOR_RENEWAL_WINDOW: Partial<Record<NetworkName, number>> = { regtest: 43_200 }
 

@@ -14,13 +14,13 @@ import {
   isRetryableProviderError,
   getNetwork,
   type NetworkName,
+  OperatorInfo as SdkOperatorInfo,
   ArkAddress,
   Estimator,
   IntentFeeConfig,
   toXOnlySignerHex,
 } from '@arkade-os/sdk'
 import { Addresses, Tx, Vtxo, Wallet } from './types'
-import { OperatorInfo } from '../providers/operator'
 import { consoleError } from './logs'
 import { getConfirmedAndNotExpiredUtxos } from './utxo'
 import * as Sentry from '@sentry/react'
@@ -28,6 +28,17 @@ import { hex } from '@scure/base'
 import { arkTransactionToTx, sortLocalTxs } from './transactionHistory'
 import { walletFingerprint } from './sentry'
 import { getActiveLanguage } from './language'
+
+export type OperatorInfo = SdkOperatorInfo & {
+  unreachable: boolean
+  url: string
+  retryable?: boolean
+  // Set when the server rejected us with BUILD_VERSION_TOO_OLD: the client is
+  // too old to talk to this server (it fails even getInfo, so it also reads as
+  // `unreachable`). `minBuildVersion` is the server's advertised minimum, if any.
+  outdated?: boolean
+  minBuildVersion?: string
+}
 import { translations } from './i18n'
 
 const emptyFees: FeeInfo = {

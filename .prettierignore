@@ -1,0 +1,2 @@
+src/lib/borrow/artifacts/*.artifact.json
+src/lib/predict/artifacts/*.artifact.json

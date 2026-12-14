@@ -1,6 +1,6 @@
 import { HDKey } from '@scure/bip32'
 import { Vtxo } from './types'
-import { OperatorInfo } from '../providers/operator'
+import { OperatorInfo } from './operator'
 import { getConfirmedAndNotExpiredUtxos } from './utxo'
 import { IWallet } from '@arkade-os/sdk'
 import { Indexer } from './indexer'

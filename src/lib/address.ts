@@ -2,7 +2,7 @@ import { hex } from '@scure/base'
 import { isValidInvoice } from './bolt11'
 import { ArkAddress, DefaultVtxo, isBtcAddress, toXOnlySignerHex } from '@arkade-os/sdk'
 import { l1ScriptForAddress } from '@arkade-os/swap/protocol'
-import { OperatorInfo } from '../providers/operator'
+import { OperatorInfo } from './operator'
 
 export const decodeArkAddress = (addr: string) => {
   const decoded = ArkAddress.decode(addr)

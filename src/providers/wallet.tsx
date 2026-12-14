@@ -63,6 +63,7 @@ import { secp256k1 } from '@noble/curves/secp256k1.js'
 import { ConfigContext } from './config'
 import {
   defaultPassword,
+  fromRuntimeEnv,
   getExecutorParams,
   getExecutorUrlForNetwork,
   isMainnet,
@@ -681,7 +682,7 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
 
   // fetch verified assets list once on startup
   useEffect(() => {
-    const verifiedUrl = import.meta.env.VITE_VERIFIED_ASSETS_URL
+    const verifiedUrl = fromRuntimeEnv(import.meta.env.VITE_VERIFIED_ASSETS_URL)
     if (!verifiedUrl || verifiedAssetsFetched.current) return
     if (!initialized) return
     verifiedAssetsFetched.current = true
