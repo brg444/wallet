@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { EASE_OUT_QUINT_TUPLE } from '../lib/animations'
 
 interface PixelSunriseProps {
@@ -36,7 +36,7 @@ export default function PixelSunrise({ show, reducedMotion }: PixelSunriseProps)
     content = show ? <div style={wrapperStyle}>{gradient}</div> : null
   } else {
     content = (
-      <motion.div
+      <m.div
         initial={{ opacity: 0, scaleY: 0.3 }}
         animate={show ? { opacity: 1, scaleY: 1 } : { opacity: 0, scaleY: 0.3 }}
         transition={{
@@ -46,7 +46,7 @@ export default function PixelSunrise({ show, reducedMotion }: PixelSunriseProps)
         style={wrapperStyle}
       >
         {gradient}
-      </motion.div>
+      </m.div>
     )
   }
 

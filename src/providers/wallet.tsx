@@ -53,7 +53,7 @@ import { createSentActivityResolver, forgetLnurlSends, resumeLnurlConfirmations 
 import { lnurlResyncOnPayment, syncLnurlActivity } from '../lib/lnurlActivitySync'
 import { assetSwapRepository, type WalletAssetSwap } from '../lib/swapRepository'
 import { nsecToPrivateKey, getPrivateKey, noUserDefinedPassword } from '../lib/privateKey'
-import { hasMnemonic, getMnemonic, deriveNostrKeyFromMnemonic } from '../lib/mnemonic'
+import { hasMnemonic, getMnemonic } from '../lib/mnemonicStorage'
 import { passkeyMnemonic } from '../lib/passkey'
 import { resolveWalletMode } from '../lib/walletMode'
 import { calcBatchLifetimeMs, calcNextRollover } from '../lib/wallet'
@@ -1202,6 +1202,7 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
         requested: credentials.walletMode,
         persisted: config.walletMode,
       })
+      const { deriveNostrKeyFromMnemonic } = await import('../lib/mnemonic')
       initialiseNostrBackup(deriveNostrKeyFromMnemonic(credentials.mnemonic, isMainnet(network)))
       updateConfig({ ...config, pubkey, walletMode })
     } else if (credentials.privateKey) {

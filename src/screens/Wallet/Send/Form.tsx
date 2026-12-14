@@ -60,7 +60,7 @@ import { decodeBip21, isBip21 } from '../../../lib/bip21'
 import { InfoLine } from '../../../components/Info'
 import { atomicToUnits, prettyAssetAmount, unitsToAtomic } from '../../../lib/assets'
 import SheetModal from '../../../components/SheetModal'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { overlaySlideUp, overlayStyle } from '../../../lib/animations'
 import { useReducedMotion } from '../../../hooks/useReducedMotion'
 import TokenLogo, { tokenLogoTickerForTicker } from '../../../components/TokenLogo'
@@ -1142,7 +1142,7 @@ export default function SendForm() {
       </div>
     ) : (
       <AnimatePresence>
-        <motion.div
+        <m.div
           key='keyboard'
           variants={overlaySlideUp}
           initial='initial'
@@ -1151,7 +1151,7 @@ export default function SendForm() {
           style={sendOverlayStyle}
         >
           <Keys />
-        </motion.div>
+        </m.div>
       </AnimatePresence>
     )
   }
@@ -1176,7 +1176,7 @@ export default function SendForm() {
       <div style={sendOverlayStyle}>{scanner}</div>
     ) : (
       <AnimatePresence>
-        <motion.div
+        <m.div
           key='scanner'
           variants={overlaySlideUp}
           initial='initial'
@@ -1185,7 +1185,7 @@ export default function SendForm() {
           style={sendOverlayStyle}
         >
           {scanner}
-        </motion.div>{' '}
+        </m.div>{' '}
       </AnimatePresence>
     )
   }

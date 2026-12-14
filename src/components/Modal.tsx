@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { EASE_OUT_QUINT_TUPLE } from '../lib/animations'
 import { holdBackLayer } from '../providers/navigation'
 
@@ -52,7 +52,7 @@ export default function Modal({ label, children, open = true, onOpenChange, onEx
   return (
     <AnimatePresence onExitComplete={onExitComplete}>
       {open ? (
-        <motion.div
+        <m.div
           key='modal-overlay'
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -68,7 +68,7 @@ export default function Modal({ label, children, open = true, onOpenChange, onEx
         />
       ) : null}
       {open ? (
-        <motion.div
+        <m.div
           key='modal-content'
           initial={{ opacity: 0, x: '-50%', y: '-50%', scale: 0.95 }}
           animate={{ opacity: 1, x: '-50%', y: '-50%', scale: 1 }}
@@ -100,7 +100,7 @@ export default function Modal({ label, children, open = true, onOpenChange, onEx
           >
             {children}
           </div>
-        </motion.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   )

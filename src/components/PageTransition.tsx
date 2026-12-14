@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ReactNode } from 'react'
 import { NavigationDirection } from '../providers/navigation'
 import { pageTransitionVariants } from '../lib/animations'
@@ -29,7 +29,7 @@ export function PageTransition({ children, direction, pageKey }: PageTransitionP
   }
 
   return (
-    <motion.div
+    <m.div
       key={pageKey}
       custom={direction}
       variants={pageTransitionVariants}
@@ -39,6 +39,6 @@ export function PageTransition({ children, direction, pageKey }: PageTransitionP
       style={style}
     >
       {children}
-    </motion.div>
+    </m.div>
   )
 }

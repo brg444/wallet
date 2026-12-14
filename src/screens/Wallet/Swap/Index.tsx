@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js'
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
+import { AnimatePresence, LayoutGroup, m } from 'framer-motion'
 import { fromAtomic, isNetwork, isRfqMarket, type OfferPlan } from '@arkade-os/solver-discovery'
 import type { OpenRfqOffer, Quote } from '@arkade-os/swap'
 import { useSolverQuote } from '../../../hooks/useSolverQuote'
@@ -771,7 +771,7 @@ export default function WalletSwap() {
           <div className='asset-swap-lab'>
             <AnimatePresence mode='wait' initial={false}>
               {step === 'select-from' ? (
-                <motion.section
+                <m.section
                   key='select-from'
                   className='swap-flow-stage'
                   initial={prefersReduced ? false : { opacity: 0, x: -16 }}
@@ -789,9 +789,9 @@ export default function WalletSwap() {
                   ) : (
                     <SwapUnavailableState />
                   )}
-                </motion.section>
+                </m.section>
               ) : (
-                <motion.section
+                <m.section
                   key='compose'
                   className='swap-flow-stage swap-flow-stage--compose'
                   initial={prefersReduced ? false : { opacity: 0, x: 18 }}
@@ -848,7 +848,7 @@ export default function WalletSwap() {
                     <p className='text-sm text-muted-foreground'>{t('swap.noSavedSolverOffers')}</p>
                   ) : null}
                   <Button label={t('swap.viewQuotes')} disabled={!canViewQuotes} onClick={() => openDrawer('quotes')} />
-                </motion.section>
+                </m.section>
               )}
             </AnimatePresence>
           </div>
@@ -1013,7 +1013,7 @@ function SwapAssetList({
           <div className='swap-empty-state'>{t('swap.noAssetsMatch')}</div>
         ) : (
           filteredAssets.map((asset, index) => (
-            <motion.div
+            <m.div
               key={asset.assetId}
               initial={prefersReduced ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1022,7 +1022,7 @@ function SwapAssetList({
               }
             >
               <SwapAssetRow asset={asset} active={selectedId === asset.assetId} onClick={() => onSelect(asset)} />
-            </motion.div>
+            </m.div>
           ))
         )}
       </div>
@@ -1107,7 +1107,7 @@ function SwapComposer({
             <div className='swap-input-card__balance-slot' aria-live='polite'>
               <AnimatePresence mode='wait' initial={false}>
                 {balanceValidation === 'Insufficient balance' ? (
-                  <motion.button
+                  <m.button
                     key='max'
                     type='button'
                     className='swap-input-card__balance swap-input-card__balance--max'
@@ -1116,13 +1116,13 @@ function SwapComposer({
                     {...secondaryMotion}
                   >
                     {t('swap.max')} {formatAssetBalance(fromAsset)}
-                  </motion.button>
+                  </m.button>
                 ) : balanceValidation ? (
-                  <motion.span key={balanceValidation} className='swap-input-card__balance-error' {...secondaryMotion}>
+                  <m.span key={balanceValidation} className='swap-input-card__balance-error' {...secondaryMotion}>
                     {swapValidationText(balanceValidation, t)}
-                  </motion.span>
+                  </m.span>
                 ) : (
-                  <motion.button
+                  <m.button
                     key='balance'
                     type='button'
                     className='swap-input-card__balance'
@@ -1130,7 +1130,7 @@ function SwapComposer({
                     {...secondaryMotion}
                   >
                     {formatAssetBalance(fromAsset)}
-                  </motion.button>
+                  </m.button>
                 )}
               </AnimatePresence>
             </div>
@@ -1149,7 +1149,7 @@ function SwapComposer({
                 onClick={onAmountFocus}
                 aria-label={`Swap amount, ${primaryAmountLabel}`}
               >
-                <motion.span
+                <m.span
                   className='swap-amount-value-shake'
                   data-testid='swap-amount-value-shake'
                   animate={prefersReduced || validationState === 'idle' ? undefined : { x: [0, -7, 6, -4, 2, 0] }}
@@ -1159,7 +1159,7 @@ function SwapComposer({
                       : { duration: 0.32, ease: EASE_OUT_QUINT_TUPLE }
                   }
                 >
-                  <motion.span
+                  <m.span
                     key={amountMode}
                     layoutId={`swap-amount-${amountMode}`}
                     className='swap-amount-value-row'
@@ -1174,8 +1174,8 @@ function SwapComposer({
                           : 'swap-amount-value--primary swap-amount-value--invalid'
                       }
                     />
-                  </motion.span>
-                </motion.span>
+                  </m.span>
+                </m.span>
               </button>
               {currencyConversionUseful ? (
                 <button
@@ -1184,13 +1184,13 @@ function SwapComposer({
                   onClick={onModeToggle}
                   aria-label={t('swap.showFirst', { mode: nextAmountModeLabel })}
                 >
-                  <motion.span
+                  <m.span
                     className='swap-amount-secondary__background'
                     layout
                     transition={{ layout: amountValueTransition }}
                     aria-hidden='true'
                   />
-                  <motion.span
+                  <m.span
                     key={secondaryAmountMode}
                     layoutId={`swap-amount-${secondaryAmountMode}`}
                     className='swap-amount-secondary__label swap-amount-value--secondary'
@@ -1198,15 +1198,15 @@ function SwapComposer({
                     aria-hidden='true'
                   >
                     {secondaryAmountLabel}
-                  </motion.span>
-                  <motion.span
+                  </m.span>
+                  <m.span
                     className='swap-amount-secondary__icon'
                     layout='position'
                     transition={{ layout: amountValueTransition }}
                     aria-hidden='true'
                   >
                     <ArrowUpDownIcon />
-                  </motion.span>
+                  </m.span>
                 </button>
               ) : null}
             </div>
@@ -1214,7 +1214,7 @@ function SwapComposer({
         </div>
       </div>
 
-      <motion.button
+      <m.button
         type='button'
         className='swap-flip-button'
         aria-label={t('swap.switchSwapDirection')}
@@ -1224,7 +1224,7 @@ function SwapComposer({
         onClick={onSwapSides}
       >
         <SwapIcon />
-      </motion.button>
+      </m.button>
 
       <button type='button' className='swap-receive-card' onClick={onOpenReceiveDrawer}>
         {toAsset ? (
@@ -1298,7 +1298,7 @@ function AnimatedAmountValue({
           const slotKey = amountCharacterSlotKey(character, characterIndex, characters)
           const entering = shouldAnimate && previousCharacterBySlot.get(slotKey) !== character
           return (
-            <motion.span
+            <m.span
               key={slotKey}
               layout={!reducedMotion}
               className={amountCharacterSlotClassName(character)}
@@ -1316,7 +1316,7 @@ function AnimatedAmountValue({
               }
             >
               <AnimatePresence mode='popLayout' initial={shouldAnimate}>
-                <motion.span
+                <m.span
                   key={character}
                   className={
                     entering && !reducedMotion
@@ -1332,9 +1332,9 @@ function AnimatedAmountValue({
                   aria-hidden='true'
                 >
                   {character === ' ' ? '\u00a0' : character}
-                </motion.span>
+                </m.span>
               </AnimatePresence>
-            </motion.span>
+            </m.span>
           )
         })}
       </AnimatePresence>
@@ -1408,7 +1408,7 @@ function Keypad({ amount, onPress }: { amount: string; onPress: (key: string) =>
   const { t } = useTranslation()
 
   return (
-    <motion.div
+    <m.div
       className='swap-keypad-shell'
       aria-label={t('swap.keypadFor', { amount: amount || '0' })}
       initial={prefersReduced ? false : { opacity: 0, y: 14 }}
@@ -1427,7 +1427,7 @@ function Keypad({ amount, onPress }: { amount: string; onPress: (key: string) =>
           </button>
         ))}
       </div>
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -1595,7 +1595,7 @@ function ReviewDrawer({
           ) : null}
           <AnimatePresence initial={false}>
             {error ? (
-              <motion.p
+              <m.p
                 className='swap-confirm-error'
                 role='alert'
                 initial={prefersReduced ? false : { opacity: 0, y: 6 }}
@@ -1604,7 +1604,7 @@ function ReviewDrawer({
                 transition={prefersReduced ? { duration: 0 } : { duration: 0.2, ease: EASE_OUT_QUINT_TUPLE }}
               >
                 {error}
-              </motion.p>
+              </m.p>
             ) : null}
           </AnimatePresence>
           <Button
@@ -1742,7 +1742,7 @@ function RateLabel() {
         </button>
         <AnimatePresence>
           {tooltipOpen ? (
-            <motion.div
+            <m.div
               id={tooltipId}
               role='tooltip'
               className='swap-rate-tooltip'
@@ -1752,7 +1752,7 @@ function RateLabel() {
               transition={prefersReduced ? { duration: 0 } : { duration: 0.18, ease: EASE_OUT_QUINT_TUPLE }}
             >
               {rateNote}
-            </motion.div>
+            </m.div>
           ) : null}
         </AnimatePresence>
       </span>

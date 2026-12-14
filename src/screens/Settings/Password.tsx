@@ -14,7 +14,7 @@ import NeedsPassword from '../../components/NeedsPassword'
 import ButtonsOnBottom from '../../components/ButtonsOnBottom'
 import { isBiometricsSupported, registerUser } from '../../lib/biometrics'
 import { getPrivateKey, isValidPassword, noUserDefinedPassword, setPrivateKey } from '../../lib/privateKey'
-import { hasMnemonic, getMnemonic, setMnemonic } from '../../lib/mnemonic'
+import { hasMnemonic, getMnemonic, setMnemonic } from '../../lib/mnemonicStorage'
 import { useTranslation } from '../../providers/language'
 import { NavigationContext, Pages } from '@/providers/navigation'
 

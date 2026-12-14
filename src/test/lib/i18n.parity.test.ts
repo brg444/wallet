@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { translations } from '@/lib/i18n'
+import { en } from '@/lib/i18n/en'
+import { es } from '@/lib/i18n/es'
+import { pt } from '@/lib/i18n/pt'
 import { Language } from '@/lib/types'
 import { SETTINGS_OPTION_KEY } from '../../providers/language'
+
+const translations = { en, es, pt }
 
 // Proper nouns, protocol names and technical terms legitimately keep their
 // English form in other languages' UI (LNURL, Arkade, sats, swap, pubkey...).

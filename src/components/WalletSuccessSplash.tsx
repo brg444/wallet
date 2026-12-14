@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import SuccessIcon from '../icons/Success'
@@ -61,7 +61,7 @@ export default function WalletSuccessSplash({
   return createPortal(
     <AnimatePresence onExitComplete={releaseSurface}>
       {show ? (
-        <motion.button
+        <m.button
           type='button'
           className='wallet-success-splash'
           onClick={handleDone}
@@ -71,7 +71,7 @@ export default function WalletSuccessSplash({
           transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 30, mass: 0.95 }}
           aria-label={ariaLabel}
         >
-          <motion.span
+          <m.span
             className='wallet-success-splash__mark'
             initial={prefersReduced ? false : { opacity: 0, scale: 0.9 }}
             animate={prefersReduced ? undefined : { opacity: 1, scale: 1 }}
@@ -80,8 +80,8 @@ export default function WalletSuccessSplash({
             }
           >
             <SuccessIcon small />
-          </motion.span>
-          <motion.span
+          </m.span>
+          <m.span
             className='wallet-success-splash__copy'
             initial={prefersReduced ? false : { opacity: 0, y: 10 }}
             animate={prefersReduced ? undefined : { opacity: 1, y: 0 }}
@@ -89,8 +89,8 @@ export default function WalletSuccessSplash({
           >
             <strong>{headline}</strong>
             {text ? <small>{text}</small> : null}
-          </motion.span>
-        </motion.button>
+          </m.span>
+        </m.button>
       ) : null}
     </AnimatePresence>,
     document.body,

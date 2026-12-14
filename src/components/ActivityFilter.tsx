@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { EASE_IN_OUT_QUINT_TUPLE } from '../lib/animations'
 import { hapticSubtle } from '../lib/haptics'
 import { useReducedMotion } from '../hooks/useReducedMotion'
@@ -33,7 +33,7 @@ export default function ActivityFilter({
           onClick={() => selectFilter(option)}
         >
           {value === option ? (
-            <motion.span
+            <m.span
               layoutId='activity-filter-selection'
               className='activity-filter__selection'
               transition={prefersReduced ? { duration: 0 } : { duration: 0.18, ease: EASE_IN_OUT_QUINT_TUPLE }}

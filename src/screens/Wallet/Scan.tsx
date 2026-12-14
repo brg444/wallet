@@ -4,7 +4,7 @@ import { isArkNote } from '@/lib/arknote'
 import { consoleError } from '@/lib/logs'
 import Scanner from '@/components/Scanner'
 import { useTranslation } from '@/providers/language'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { emptySendInfo, FlowContext } from '@/providers/flow'
 import { overlaySlideUp, overlayStyle } from '@/lib/animations'
@@ -48,7 +48,7 @@ export default function WalletScan() {
     <div style={sendOverlayStyle}>{scanner}</div>
   ) : (
     <AnimatePresence>
-      <motion.div
+      <m.div
         exit='exit'
         key='scanner'
         initial='initial'
@@ -57,7 +57,7 @@ export default function WalletScan() {
         variants={overlaySlideUp}
       >
         {scanner}
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   )
 }

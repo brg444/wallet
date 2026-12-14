@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { ReactNode } from 'react'
 import { SettingsDirection } from '../providers/options'
 import { pageTransitionVariants } from '../lib/animations'
@@ -27,7 +27,7 @@ export default function SettingsPageTransition({ children, direction, optionKey 
 
   return (
     <AnimatePresence mode='sync' initial={false} custom={direction}>
-      <motion.div
+      <m.div
         key={optionKey}
         custom={direction}
         variants={pageTransitionVariants}
@@ -37,7 +37,7 @@ export default function SettingsPageTransition({ children, direction, optionKey 
         style={style}
       >
         {children}
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   )
 }

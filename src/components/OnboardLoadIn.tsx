@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ReactNode, useEffect, useState } from 'react'
 import { onboardStaggerContainer, onboardStaggerChild } from '../lib/animations'
 import { useReducedMotion } from '../hooks/useReducedMotion'
@@ -23,9 +23,9 @@ export function OnboardStaggerContainer({ children, centered }: OnboardStaggerCo
     : { width: '100%' }
 
   return (
-    <motion.div animate={started ? 'animate' : 'initial'} variants={onboardStaggerContainer} style={style}>
+    <m.div animate={started ? 'animate' : 'initial'} variants={onboardStaggerContainer} style={style}>
       {children}
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -35,8 +35,8 @@ export function OnboardStaggerChild({ children }: { children: ReactNode }) {
   if (prefersReduced) return <>{children}</>
 
   return (
-    <motion.div variants={onboardStaggerChild} style={{ willChange: 'transform, opacity', width: '100%' }}>
+    <m.div variants={onboardStaggerChild} style={{ willChange: 'transform, opacity', width: '100%' }}>
       {children}
-    </motion.div>
+    </m.div>
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
+import { AnimatePresence, LayoutGroup, m } from 'framer-motion'
 import Button from '../../components/Button'
 import ButtonsOnBottom from '../../components/ButtonsOnBottom'
 import Content from '../../components/Content'
@@ -62,7 +62,7 @@ function TextMorph({ text, reducedMotion }: { text: string; reducedMotion: boole
       <LayoutGroup>
         <AnimatePresence mode='popLayout'>
           {chars.map(({ char, layoutId }) => (
-            <motion.span
+            <m.span
               key={layoutId}
               layoutId={layoutId}
               initial={{ opacity: 0, filter: 'blur(4px)' }}
@@ -76,7 +76,7 @@ function TextMorph({ text, reducedMotion }: { text: string; reducedMotion: boole
               style={{ display: 'inline-block', whiteSpace: char === ' ' ? 'pre' : undefined }}
             >
               {char}
-            </motion.span>
+            </m.span>
           ))}
         </AnimatePresence>
       </LayoutGroup>
@@ -168,7 +168,7 @@ export default function InAppBrowser() {
                 >
                   {contentReady ? <SmallLogo /> : null}
                 </div>
-                <motion.div
+                <m.div
                   initial={prefersReduced ? false : { opacity: 0, y: 6 }}
                   animate={
                     contentReady && !prefersReduced
@@ -183,11 +183,11 @@ export default function InAppBrowser() {
                   <Text color='neutral-500' thin wrap>
                     {t('browser.notSupported')}
                   </Text>
-                </motion.div>
+                </m.div>
               </div>
 
               {/* Bullet points — animated in when logo sequence completes */}
-              <motion.div
+              <m.div
                 variants={prefersReduced ? undefined : onboardStaggerContainer}
                 initial={prefersReduced ? false : 'initial'}
                 animate={
@@ -209,13 +209,13 @@ export default function InAppBrowser() {
                 <OnboardStaggerChild>
                   <NumberedBullet number={3} text={t('browser.stepPaste')} />
                 </OnboardStaggerChild>
-              </motion.div>
+              </m.div>
             </div>
           </FlexCol>
         </Padded>
       </Content>
       <ButtonsOnBottom>
-        <motion.div
+        <m.div
           initial={prefersReduced ? false : { opacity: 0, y: 16 }}
           animate={
             contentReady && !prefersReduced
@@ -285,7 +285,7 @@ export default function InAppBrowser() {
             >
               <AnimatePresence initial={false}>
                 {copied ? (
-                  <motion.div
+                  <m.div
                     key='check'
                     initial={prefersReduced ? false : { opacity: 0, scale: 0.5, rotate: -45, filter: 'blur(4px)' }}
                     animate={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
@@ -294,9 +294,9 @@ export default function InAppBrowser() {
                     style={{ display: 'flex', color: 'var(--success)', position: 'absolute' }}
                   >
                     <CheckMarkIcon small />
-                  </motion.div>
+                  </m.div>
                 ) : (
-                  <motion.div
+                  <m.div
                     key='copy'
                     initial={prefersReduced ? false : { opacity: 0, scale: 0.5, rotate: 45, filter: 'blur(4px)' }}
                     animate={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
@@ -305,7 +305,7 @@ export default function InAppBrowser() {
                     style={{ display: 'flex', position: 'absolute' }}
                   >
                     <CopyIcon />
-                  </motion.div>
+                  </m.div>
                 )}
               </AnimatePresence>
             </button>
@@ -314,7 +314,7 @@ export default function InAppBrowser() {
           <Button onClick={handleCopy} label={copied ? t('common.copied') : t('browser.copyLink')}>
             <TextMorph text={copied ? t('common.copied') : t('browser.copyLink')} reducedMotion={prefersReduced} />
           </Button>
-        </motion.div>
+        </m.div>
       </ButtonsOnBottom>
     </>
   )

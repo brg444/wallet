@@ -1,6 +1,6 @@
 import { RefObject, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { motion, useAnimationControls } from 'framer-motion'
+import { m, useAnimationControls } from 'framer-motion'
 import { EASE_OUT_QUINT_TUPLE, SPRING_BACK, SQUASH } from '../lib/animations'
 import { sleep as delay } from '../lib/sleep'
 import PixelLogoSvg from './PixelLogoSvg'
@@ -158,18 +158,18 @@ export default function OnboardingLogo({ targetRef, onComplete, onFlyStart, redu
         zIndex: 10,
       }}
     >
-      <motion.div ref={containerRef} animate={flyControls} style={{ position: 'relative', x: 0, y: 0, scale: 1 }}>
-        <motion.div
+      <m.div ref={containerRef} animate={flyControls} style={{ position: 'relative', x: 0, y: 0, scale: 1 }}>
+        <m.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.25, ease: EASE_OUT_QUINT_TUPLE }}
         >
-          <motion.div animate={bounceControls} style={{ y: 0, scaleY: 1, scaleX: 1 }}>
+          <m.div animate={bounceControls} style={{ y: 0, scaleY: 1, scaleX: 1 }}>
             <PixelLogoSvg activeShape={activeShape} size={LARGE_SIZE} />
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
         <PixelSplash bounceCount={bounceCount} reducedMotion={reducedMotion} />
-      </motion.div>
+      </m.div>
     </div>,
     document.body,
   )

@@ -19,7 +19,7 @@ import { isBiometricsSupported } from '../../lib/biometrics'
 import { createPasskeyWallet, loginWithPasskey, PasskeyNotConfirmed, type PasskeyWallet } from '../../lib/passkey'
 import { consoleError } from '../../lib/logs'
 import { OnboardStaggerChild } from '../../components/OnboardLoadIn'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { onboardStaggerContainer, EASE_OUT_QUINT_TUPLE } from '../../lib/animations'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import OnboardingLogo from '../../components/OnboardingLogo'
@@ -254,7 +254,7 @@ export default function Init() {
                 >
                   {contentReady ? <SmallLogo /> : null}
                 </div>
-                <motion.div
+                <m.div
                   initial={prefersReduced ? false : { opacity: 0, y: 6 }}
                   animate={
                     contentReady && !prefersReduced
@@ -273,11 +273,11 @@ export default function Init() {
                   >
                     {t('browser.welcome')}
                   </h1>
-                </motion.div>
+                </m.div>
               </div>
 
               {/* Bullet points + error — always in DOM for stable layout, animated in when ready */}
-              <motion.div
+              <m.div
                 variants={prefersReduced ? undefined : onboardStaggerContainer}
                 initial={prefersReduced ? false : 'initial'}
                 animate={
@@ -306,7 +306,7 @@ export default function Init() {
                     text={operatorErrorText(operatorInfo, t('init.operatorUnreachable'), t('errors.outdatedWallet'))}
                   />
                 </OnboardStaggerChild>
-              </motion.div>
+              </m.div>
             </div>
           </FlexCol>
         </Padded>

@@ -130,6 +130,8 @@ const FORBIDDEN_BOOT_FILES = new Set([
   'src/lib/usdc/send.ts',
   'src/lib/i18n/es.ts',
   'src/lib/i18n/pt.ts',
+  'src/lib/mnemonic.ts',
+  'src/lib/motionFeatures.ts',
 ])
 
 const adj = new Map()

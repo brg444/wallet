@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import Content from '../../components/Content'
 import Header from '../../components/Header'
 import Padded from '../../components/Padded'
@@ -38,7 +38,7 @@ export default function Activity() {
             <>
               {hasSwaps ? <ActivityFilter value={filter} onChange={setFilter} /> : null}
               <AnimatePresence mode='wait' initial={false}>
-                <motion.div
+                <m.div
                   key={filter}
                   initial={prefersReduced ? false : { opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -46,7 +46,7 @@ export default function Activity() {
                   transition={prefersReduced ? { duration: 0 } : { duration: 0.16, ease: EASE_OUT_QUINT_TUPLE }}
                 >
                   <TransactionsList typeFilter={filter === 'swaps' ? 'swap' : undefined} />
-                </motion.div>
+                </m.div>
               </AnimatePresence>
             </>
           )}

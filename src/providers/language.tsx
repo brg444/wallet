@@ -1,7 +1,7 @@
-import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo } from 'react'
+import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { Language, SettingsOptions } from '../lib/types'
 import { detectLanguage, setActiveLanguage } from '../lib/language'
-import { translate } from '../lib/i18n'
+import { loadLanguage, subscribeTranslations, translate } from '../lib/i18n'
 import { ConfigContext } from './config'
 
 export { translate, getTranslationDict } from '../lib/i18n'
@@ -24,11 +24,22 @@ export function useLanguage() {
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { config } = useContext(ConfigContext)
   const language = config?.language ?? detectLanguage()
-  // Stable identity keyed on language so effects that depend on `t` re-run only
-  // when the wallet language actually changes, not on every provider render.
+  const [dictVersion, setDictVersion] = useState(0)
+
+  useEffect(() => {
+    const unsubscribe = subscribeTranslations(() => setDictVersion((v) => v + 1))
+    void loadLanguage(language)
+    return unsubscribe
+  }, [language])
+
+  // Stable identity keyed on language + loaded locale version so effects that depend on `t`
+  // re-run only when the active dictionary actually changes.
   const t = useCallback(
-    (key: string, params?: Record<string, string | number>) => translate(language, key, params),
-    [language],
+    (key: string, params?: Record<string, string | number>) => {
+      void dictVersion
+      return translate(language, key, params)
+    },
+    [language, dictVersion],
   )
   const value = useMemo(() => ({ language, t }), [language, t])
 

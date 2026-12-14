@@ -22,7 +22,7 @@ import { getRecoveryWord, parseRecoveryInput } from '../../lib/recoveryInput'
 import { BackupContext } from '@/providers/backup'
 import { useTranslation } from '../../providers/language'
 import { overlaySlideUp, overlayStyle } from '@/lib/animations'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import Scanner from '@/components/Scanner'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 
@@ -142,7 +142,7 @@ export default function InitRestore() {
       <div style={sendOverlayStyle}>{scanner}</div>
     ) : (
       <AnimatePresence>
-        <motion.div
+        <m.div
           key='scanner'
           variants={overlaySlideUp}
           initial='initial'
@@ -151,7 +151,7 @@ export default function InitRestore() {
           style={sendOverlayStyle}
         >
           {scanner}
-        </motion.div>
+        </m.div>
       </AnimatePresence>
     )
   }

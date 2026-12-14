@@ -1,5 +1,5 @@
 import type { NetworkName } from '@arkade-os/sdk'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import ExternalLinkIcon from '../../icons/ExternalLink'
@@ -79,7 +79,7 @@ export default function AssetBackingSection({ assetId, decimals }: { assetId: st
         : t('accounts.loadingSupply')
 
   return (
-    <motion.section
+    <m.section
       className='asset-detail-about'
       aria-labelledby={headingId}
       variants={prefersReduced ? undefined : walletLoadInChild}
@@ -132,7 +132,7 @@ export default function AssetBackingSection({ assetId, decimals }: { assetId: st
           </a>
         ) : null}
       </div>
-    </motion.section>
+    </m.section>
   )
 }
 

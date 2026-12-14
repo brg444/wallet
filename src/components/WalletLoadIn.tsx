@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ReactNode } from 'react'
 import { walletLoadInContainer, walletLoadInChild } from '../lib/animations'
 import { useReducedMotion } from '../hooks/useReducedMotion'
@@ -25,7 +25,7 @@ export function WalletStaggerContainer({
     )
 
   return (
-    <motion.div
+    <m.div
       className={className}
       initial='initial'
       animate={hold ? 'initial' : 'animate'}
@@ -33,7 +33,7 @@ export function WalletStaggerContainer({
       style={{ contain: 'layout style', width: '100%' }}
     >
       {children}
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -57,7 +57,7 @@ export function WalletStaggerChild({
     )
 
   return (
-    <motion.div
+    <m.div
       className={className}
       variants={walletLoadInChild}
       style={{
@@ -66,6 +66,6 @@ export function WalletStaggerChild({
       }}
     >
       {children}
-    </motion.div>
+    </m.div>
   )
 }

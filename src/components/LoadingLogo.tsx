@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { motion, useAnimationControls } from 'framer-motion'
+import { m, useAnimationControls } from 'framer-motion'
 import { EASE_OUT_QUINT_TUPLE, EASE_IN_OUT_QUINT_TUPLE } from '../lib/animations'
 import { useBounceMorph } from '../hooks/useBounceMorph'
 import { useReducedMotion } from '../hooks/useReducedMotion'
@@ -145,25 +145,25 @@ export default function LoadingLogo({ text, done, exitMode = 'none', onExitCompl
         }}
       >
         <div style={{ pointerEvents: 'auto', cursor: 'default' }} onClick={handleTap}>
-          <motion.div
+          <m.div
             ref={containerRef}
             animate={flyControls}
             style={{ position: 'relative', x: 0, y: 0, scale: 1, opacity: 1 }}
           >
-            <motion.div
+            <m.div
               initial={reducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.25, ease: EASE_OUT_QUINT_TUPLE }}
             >
-              <motion.div animate={bounceControls} style={{ y: 0, scaleY: 1, scaleX: 1 }}>
+              <m.div animate={bounceControls} style={{ y: 0, scaleY: 1, scaleX: 1 }}>
                 <PixelLogoSvg activeShape={activeShape} size={LARGE_SIZE} />
-              </motion.div>
-            </motion.div>
+              </m.div>
+            </m.div>
             <PixelSplash bounceCount={bounceCount} reducedMotion={reducedMotion} />
-          </motion.div>
+          </m.div>
         </div>
         {text && devMode ? (
-          <motion.div
+          <m.div
             style={{ paddingTop: '0.5rem' }}
             animate={{ opacity: exiting ? 0 : 1 }}
             transition={{ duration: 0.2, ease: EASE_OUT_QUINT_TUPLE }}
@@ -171,7 +171,7 @@ export default function LoadingLogo({ text, done, exitMode = 'none', onExitCompl
             <Text centered small wrap heading>
               {text}
             </Text>
-          </motion.div>
+          </m.div>
         ) : null}
       </div>
       {showBackground && devMode ? (

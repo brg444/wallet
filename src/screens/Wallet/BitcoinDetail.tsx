@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { Liveline, type HoverPoint, type LivelinePoint } from 'liveline'
 import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import ActivityFilter, { type ActivityFilterValue } from '../../components/ActivityFilter'
@@ -261,13 +261,13 @@ export default function BitcoinDetail({
       <Header text={rowName} back />
       <Content className='asset-detail-content'>
         <Padded>
-          <motion.div
+          <m.div
             className='asset-detail-page'
             variants={prefersReduced ? undefined : walletLoadInContainer}
             initial={prefersReduced ? false : 'initial'}
             animate='animate'
           >
-            <motion.section className='asset-detail-hero' variants={prefersReduced ? undefined : walletLoadInChild}>
+            <m.section className='asset-detail-hero' variants={prefersReduced ? undefined : walletLoadInChild}>
               <div className='asset-detail-value'>
                 {formattedFiat === undefined || fiatValue === undefined ? (
                   <span className='asset-detail-price--unavailable'>{t('accounts.valueUnavailable')}</span>
@@ -295,9 +295,9 @@ export default function BitcoinDetail({
                   </>
                 ) : null}
               </p>
-            </motion.section>
+            </m.section>
 
-            <motion.div className='asset-detail-actions' variants={prefersReduced ? undefined : walletLoadInChild}>
+            <m.div className='asset-detail-actions' variants={prefersReduced ? undefined : walletLoadInChild}>
               <div
                 className='home-actions asset-detail-actions-row'
                 role='toolbar'
@@ -328,9 +328,9 @@ export default function BitcoinDetail({
                   <span className='home-actions__label'>{t('wallet.swap')}</span>
                 </button>
               </div>
-            </motion.div>
+            </m.div>
 
-            <motion.section className='asset-detail-panel' variants={prefersReduced ? undefined : walletLoadInChild}>
+            <m.section className='asset-detail-panel' variants={prefersReduced ? undefined : walletLoadInChild}>
               <SegmentedControl
                 options={['price', 'activity']}
                 selected={pane}
@@ -412,7 +412,7 @@ export default function BitcoinDetail({
               ) : (
                 <div className='asset-detail-activity' role='tabpanel' aria-label={t('wallet.recentActivity')}>
                   <AnimatePresence mode='wait' initial={false}>
-                    <motion.div
+                    <m.div
                       key={activeActivityFilter}
                       initial={prefersReduced ? false : { opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -425,7 +425,7 @@ export default function BitcoinDetail({
                         typeFilter={activeActivityFilter === 'swaps' ? 'swap' : undefined}
                         limit={5}
                       />
-                    </motion.div>
+                    </m.div>
                   </AnimatePresence>
                 </div>
               )}
@@ -433,7 +433,7 @@ export default function BitcoinDetail({
                 {pane === 'price' ? (
                   <div className='asset-detail-range-tabs' role='tablist' aria-label={t('accounts.priceChartRange')}>
                     {CHART_WINDOWS.map((option) => (
-                      <motion.button
+                      <m.button
                         key={option.label}
                         type='button'
                         role='tab'
@@ -447,25 +447,23 @@ export default function BitcoinDetail({
                         transition={{ duration: 0.14 }}
                       >
                         {option.label === 'All' ? t('common.all') : option.label}
-                      </motion.button>
+                      </m.button>
                     ))}
                   </div>
                 ) : hasAssetSwaps ? (
                   <ActivityFilter value={activityFilter} onChange={setActivityFilter} />
                 ) : null}
               </div>
-            </motion.section>
+            </m.section>
 
             {pane === 'price' && !isBitcoin ? (
-              <motion.div variants={prefersReduced ? undefined : walletLoadInChild}>
+              <m.div variants={prefersReduced ? undefined : walletLoadInChild}>
                 <AssetBackingSection assetId={row.assetId} decimals={row.decimals} />
-              </motion.div>
+              </m.div>
             ) : null}
 
-            {footer ? (
-              <motion.div variants={prefersReduced ? undefined : walletLoadInChild}>{footer}</motion.div>
-            ) : null}
-          </motion.div>
+            {footer ? <m.div variants={prefersReduced ? undefined : walletLoadInChild}>{footer}</m.div> : null}
+          </m.div>
         </Padded>
       </Content>
       <SwapComingSoonSheet isOpen={swapSheetOpen} onClose={() => setSwapSheetOpen(false)} />

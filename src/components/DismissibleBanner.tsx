@@ -1,5 +1,5 @@
 import { ReactNode } from 'react'
-import { AnimatePresence, motion, PanInfo } from 'framer-motion'
+import { AnimatePresence, m, PanInfo } from 'framer-motion'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { hapticSubtle } from '../lib/haptics'
 import { EASE_OUT_QUINT_TUPLE } from '../lib/animations'
@@ -117,7 +117,7 @@ export default function DismissibleBanner(props: DismissibleBannerProps) {
   return (
     <AnimatePresence mode={prefersReduced ? undefined : 'popLayout'}>
       {visible ? (
-        <motion.div
+        <m.div
           key={props.id}
           layout={!prefersReduced}
           style={baseStyle}
@@ -149,7 +149,7 @@ export default function DismissibleBanner(props: DismissibleBannerProps) {
           }
         >
           <BannerContent {...props} />
-        </motion.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   )

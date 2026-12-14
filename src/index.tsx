@@ -1,4 +1,5 @@
 import ReactDOM from 'react-dom/client'
+import { LazyMotion } from 'framer-motion'
 import './tokens.css'
 import './app.css'
 import './index.css'
@@ -51,6 +52,8 @@ if (shouldInitializeSentry(sentryDsn)) {
   })
 }
 
+const loadMotionFeatures = () => import('./lib/motionFeatures').then((mod) => mod.default)
+
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
 
 root.render(
@@ -74,7 +77,9 @@ root.render(
                                   <AnnouncementProvider>
                                     <ToastProvider>
                                       <ErrorBoundary>
-                                        <App />
+                                        <LazyMotion features={loadMotionFeatures} strict>
+                                          <App />
+                                        </LazyMotion>
                                       </ErrorBoundary>
                                     </ToastProvider>
                                   </AnnouncementProvider>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { EASE_OUT_QUINT_TUPLE } from '../lib/animations'
 
 interface Particle {
@@ -67,7 +67,7 @@ export default function PixelSplash({ bounceCount, reducedMotion }: PixelSplashP
     >
       {bursts.flatMap((burst) =>
         burst.particles.map((p) => (
-          <motion.div
+          <m.div
             key={p.id}
             initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
             animate={{ x: p.x, y: p.y, opacity: 0, scale: 0.3 }}

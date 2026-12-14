@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { MouseEvent, ReactNode, useContext } from 'react'
 import { ConfigContext } from '../providers/config'
 import { BackupContext } from '../providers/backup'
@@ -28,7 +28,7 @@ export function PrivacyAmount({ children, className, interactive = false, masked
 
   const value = (
     <AnimatePresence mode='popLayout' initial={false}>
-      <motion.span
+      <m.span
         key={visible ? 'visible' : 'hidden'}
         className='privacy-amount__value'
         initial={{ opacity: 0, transform: 'translate3d(0, 0.25rem, 0)', filter: 'blur(2px)' }}
@@ -37,7 +37,7 @@ export function PrivacyAmount({ children, className, interactive = false, masked
         transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
       >
         {visible ? children : masked}
-      </motion.span>
+      </m.span>
     </AnimatePresence>
   )
 
