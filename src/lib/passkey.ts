@@ -17,7 +17,11 @@ export type PasskeyWallet = { mnemonic: string; passkeyId: string; passkeyRpId: 
   | { prf: false; password: string }
 )
 
-/** A new passkey whose first use failed. It may still do PRF, so a fallback wallet tied to it would let a login elsewhere open an empty one. */
+/**
+ * A new passkey that could not be confirmed as PRF-capable or PRF-incapable (e.g. first use cancelled,
+ * inconsistent PRF output, or missing PRF extension results). It may still derive PRF words on another
+ * device, so tying random local words to it could let "Log in with passkey" open a different empty wallet.
+ */
 export class PasskeyNotConfirmed extends Error {
   name = 'PasskeyNotConfirmed'
   constructor(readonly passkeyName: string) {
@@ -51,6 +55,10 @@ export async function createPasskeyWallet(
   } catch (e) {
     if (e instanceof PasskeyUnconfirmed) throw new PasskeyNotConfirmed(passkeyName)
     if (!(e instanceof PrfUnavailable) || !e.credentialId) throw e
+    // Only `unsupported` (authenticator explicitly reported PRF off at creation) guarantees this
+    // passkey will never derive PRF words elsewhere; every other reason (e.g. `secret-changed`,
+    // `unknown`, `no-secret`, `malformed`, or unset) must refuse fallback to avoid split wallets.
+    if (e.reason !== 'unsupported') throw new PasskeyNotConfirmed(passkeyName)
     return {
       prf: false,
       mnemonic: generateMnemonic(wordlist),

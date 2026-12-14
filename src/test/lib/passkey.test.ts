@@ -3,7 +3,7 @@ import { hex } from '@scure/base'
 import { validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english'
 import { MnemonicIdentity, PrfUnavailable, type WebAuthnClient } from '@arkade-os/sdk'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createPasskeyWallet,
   loginWithPasskey,
@@ -115,6 +115,23 @@ describe('passkey wallets', () => {
     expect(err).toBeInstanceOf(PasskeyNotConfirmed)
     expect(err.passkeyName).toBe(client.held[0].userName)
   })
+
+  it.each(['secret-changed', 'unknown', 'no-secret', 'malformed', 'unconfirmed', undefined] as const)(
+    'refuses fallback when PrfUnavailable has non-unsupported reason "%s"',
+    async (reason) => {
+      const errToThrow = Object.assign(new PrfUnavailable('ambiguous prf failure', reason ? { reason } : undefined), {
+        credentialId: new Uint8Array([1, 2, 3]),
+      })
+      const spy = vi.spyOn(MnemonicIdentity, 'createPasskey').mockRejectedValueOnce(errToThrow)
+      try {
+        const err = await createPasskeyWallet(false, new FakeAuthenticator(), 'localhost').catch((e) => e)
+        expect(err).toBeInstanceOf(PasskeyNotConfirmed)
+        expect((err as PasskeyNotConfirmed).passkeyName).toMatch(/^Arkade wallet · [0-9a-f]{8}$/)
+      } finally {
+        spy.mockRestore()
+      }
+    },
+  )
 
   it('gives each passkey its own user name, since some authenticators replace a passkey with the same one', async () => {
     const client = new FakeAuthenticator()
