@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import DismissibleBanner from '../../components/DismissibleBanner'
 import ErrorMessage from '../../components/Error'
 import { WalletContext } from '../../providers/wallet'
@@ -15,7 +15,7 @@ import { AnnouncementContext } from '../../providers/announcements'
 import { WalletStaggerContainer, WalletStaggerChild } from '../../components/WalletLoadIn'
 import { pwaCanInstall, usePwaInstalled, canPromptInstall, promptPwaInstall } from '../../lib/pwa'
 import { isIOS, isAndroid } from '../../lib/browser'
-import { setLogoAnchor, getBootAnimActive, subscribeBootAnim } from '../../lib/logoAnchor'
+import { getBootAnimActive, subscribeBootAnim } from '../../lib/logoAnchor'
 import HomeHeader from './HomeHeader'
 import PortfolioHero from './PortfolioHero'
 import HomeQuickActions from './HomeQuickActions'
@@ -26,6 +26,7 @@ import HomeRecent from './HomeRecent'
 import BalanceChart from './BalanceChart'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { usePortfolioBalanceDisplay } from '../../hooks/usePortfolioBalanceDisplay'
+import { usePortfolioFiat } from '../../hooks/usePortfolioFiat'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { BackupContext } from '@/providers/backup'
 import { useTranslation } from '../../providers/language'
@@ -49,17 +50,15 @@ export default function Wallet() {
     maskedBalance: maskedPortfolioBalance,
     unit: portfolioBalanceUnit,
   } = usePortfolioBalanceDisplay()
+  const { totalSats, totalFiat } = usePortfolioFiat()
+  const funded = totalSats > 0 || totalFiat > 0
   const { accountRows, portfolioRows } = useHomeAccountRows()
   const openAccountAction = useAccountAction()
   const desktop = useIsDesktop()
   const prefersReducedMotion = useReducedMotion()
   const shouldStagger = useRef(isInitialLoad).current
 
-  const logoRef = useCallback((el: HTMLDivElement | null) => {
-    setLogoAnchor(el)
-  }, [])
   const balanceRef = useRef<HTMLDivElement | null>(null)
-  useEffect(() => () => setLogoAnchor(null), [])
 
   const pwaInstalled = usePwaInstalled()
   const dismissed = (config?.dismissedBanners ?? []).includes('pwa-install')
@@ -67,6 +66,19 @@ export default function Wallet() {
   const pwaBannerVisible = Boolean(nudgeCheckComplete && showPwaBanner)
   const hasHomeNotices = Boolean(nudge || pwaBannerVisible)
   const operatorUnavailable = operatorInfo.unreachable || Boolean(revalidatingOperator)
+  const operatorStatusBanner =
+    operatorInfo.unreachable || Boolean(operatorRevalidationFailed) ? (
+      <div role='status'>
+        <ErrorMessage
+          error
+          text={
+            operatorInfo.unreachable
+              ? operatorErrorText(operatorInfo, t('wallet.showingLastSyncedData'), t('errors.outdatedWallet'))
+              : t('wallet.operatorSignerUnverified')
+          }
+        />
+      </div>
+    ) : null
 
   const pwaDescription = isIOS() ? t('wallet.installIosDescription') : t('wallet.installAndroidDescription')
 
@@ -133,7 +145,7 @@ export default function Wallet() {
   }, [prefersReducedMotion])
 
   const notices = hasHomeNotices ? (
-    <WalletStaggerChild animate={shouldStagger}>
+    <WalletStaggerChild animate={shouldStagger} className='home-stack__notices'>
       <FlexCol gap='0.75rem'>
         {nudge}
         <DismissibleBanner
@@ -168,45 +180,44 @@ export default function Wallet() {
     />
   )
 
+  const deposit = funded ? null : (
+    <p className='home-deposit-note' data-testid='home-deposit-note'>
+      {t('wallet.depositToStart')}
+    </p>
+  )
+
   if (desktop) {
     return (
       <Content className='wallet-home-content wallet-home-content--desktop'>
         <Padded>
           {announcement}
+          <HomeHeader
+            aux={null}
+            balance={portfolioBalance}
+            balanceUnit={portfolioBalanceUnit}
+            maskedBalance={maskedPortfolioBalance}
+          />
           <WalletStaggerContainer animate={shouldStagger} className='home-desk' hold={bootAnimActive}>
-            <div className='home-desk__main'>
-              <WalletStaggerChild animate={shouldStagger} className='home-desk__top'>
-                <PortfolioHero ref={balanceRef} collapseProgress={0} />
-                <HomeQuickActions
-                  onReceive={handleReceive}
-                  onSend={handleSend}
-                  receiveDisabled={operatorUnavailable}
-                  sendDisabled={operatorUnavailable}
-                />
-              </WalletStaggerChild>
-              <div role='status'>
-                <ErrorMessage
-                  error={operatorInfo.unreachable || Boolean(operatorRevalidationFailed)}
-                  text={
-                    operatorInfo.unreachable
-                      ? operatorErrorText(operatorInfo, t('wallet.showingLastSyncedData'), t('errors.outdatedWallet'))
-                      : t('wallet.operatorSignerUnverified')
-                  }
-                />
-              </div>
-              {notices}
-              <WalletStaggerChild animate={shouldStagger}>
-                <BalanceChart />
-              </WalletStaggerChild>
-            </div>
-            <div className='home-desk__side'>
-              <WalletStaggerChild animate={shouldStagger} className='home-stack__section'>
-                <AssetsSection />
-              </WalletStaggerChild>
-              <WalletStaggerChild animate={shouldStagger} className='home-stack__section'>
-                <HomeRecent />
-              </WalletStaggerChild>
-            </div>
+            <WalletStaggerChild animate={shouldStagger} className='home-stack__hero'>
+              <PortfolioHero ref={balanceRef} />
+              {deposit}
+              {operatorStatusBanner}
+            </WalletStaggerChild>
+            <WalletStaggerChild animate={shouldStagger} className='home-stack__actions'>
+              <HomeQuickActions
+                onReceive={handleReceive}
+                onSend={handleSend}
+                receiveDisabled={operatorUnavailable}
+                sendDisabled={operatorUnavailable}
+              />
+            </WalletStaggerChild>
+            {notices}
+            <WalletStaggerChild animate={shouldStagger} className='home-desk__chart'>
+              <BalanceChart />
+            </WalletStaggerChild>
+            <WalletStaggerChild animate={shouldStagger} className='home-stack__section'>
+              <AssetsSection />
+            </WalletStaggerChild>
           </WalletStaggerContainer>
         </Padded>
         {picker}
@@ -219,26 +230,16 @@ export default function Wallet() {
       <Padded>
         {announcement}
         <HomeHeader
-          ref={logoRef}
           balance={portfolioBalance}
           balanceProgress={balanceCollapseProgress}
           balanceUnit={portfolioBalanceUnit}
-          logoVisible={!bootAnimActive}
           maskedBalance={maskedPortfolioBalance}
         />
         <WalletStaggerContainer animate={shouldStagger} className='home-stack' hold={bootAnimActive}>
           <WalletStaggerChild animate={shouldStagger} className='home-stack__hero'>
             <PortfolioHero ref={balanceRef} collapseProgress={balanceCollapseProgress} />
-            <div role='status'>
-              <ErrorMessage
-                error={operatorInfo.unreachable || Boolean(operatorRevalidationFailed)}
-                text={
-                  operatorInfo.unreachable
-                    ? operatorErrorText(operatorInfo, t('wallet.showingLastSyncedData'), t('errors.outdatedWallet'))
-                    : t('wallet.operatorSignerUnverified')
-                }
-              />
-            </div>
+            {deposit}
+            {operatorStatusBanner}
           </WalletStaggerChild>
           <WalletStaggerChild animate={shouldStagger} className='home-stack__actions'>
             <HomeQuickActions

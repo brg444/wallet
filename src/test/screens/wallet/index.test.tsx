@@ -40,7 +40,7 @@ describe('Wallet screen', () => {
     expect(screen.getByText('Bitcoin')).toBeInTheDocument()
     expect(screen.getByText('Recent activity')).toBeInTheDocument()
     expect(screen.queryByText('Borrow against your bitcoin')).not.toBeInTheDocument()
-    await user.click(screen.getByTestId('top-right-activity'))
+    await user.click(screen.getByTestId('home-action-activity'))
     expect(navigate).toHaveBeenCalledWith(Pages.Activity)
 
     await user.click(screen.getByTestId('top-right-settings'))

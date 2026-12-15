@@ -80,6 +80,23 @@
   border-radius: 0;
 }
 
+.home-section--ruled .asset-card__value {
+  font-family: var(--font-family-sans);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* Phone Home: accounts and the latest activity sit in the same rounded surface container. */
+.wallet-home-content:not(.wallet-home-content--desktop) .home-section--accounts .home-section__content,
+.home-recent__card {
+  padding: 0 0.875rem;
+  border-radius: 18px;
+  background: var(--surface);
+  background-image: var(--finish-sheen);
+  box-shadow: var(--finish-raise);
+}
+
 .wallet-home-content:not(.wallet-home-content--desktop) .home-section--accounts .asset-card {
   min-height: 4rem;
 }
@@ -90,14 +107,6 @@
 
 .home-allocation {
   display: none;
-}
-
-.home-recent__card {
-  padding: 0 0.875rem;
-  border-radius: 18px;
-  background: var(--surface);
-  background-image: var(--finish-sheen);
-  box-shadow: var(--finish-raise);
 }
 
 .home-recent__card .activity-list--compact {
@@ -116,7 +125,7 @@
 }
 
 .figure__minor {
-  opacity: 0.48;
+  color: var(--ink-4);
 }
 
 .figure-fit {

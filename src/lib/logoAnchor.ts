@@ -1,14 +1,9 @@
-// Module-level ref registry for the Wallet screen's LogoIcon position.
+// Module-level ref registry for the desktop shell LogoIcon position.
 // LoadingLogo reads this to calculate the fly-to-target exit animation destination.
 
-let logoAnchorEl: HTMLDivElement | null = null
 let desktopLogoAnchorEl: HTMLDivElement | null = null
 let bootAnimRunning = false
-let listeners: Set<() => void> = new Set()
-
-export function setLogoAnchor(el: HTMLDivElement | null) {
-  logoAnchorEl = el
-}
+const listeners: Set<() => void> = new Set()
 
 export function setDesktopLogoAnchor(el: HTMLDivElement | null) {
   desktopLogoAnchorEl = el
@@ -16,7 +11,7 @@ export function setDesktopLogoAnchor(el: HTMLDivElement | null) {
 
 export function getLogoAnchor() {
   if (desktopLogoAnchorEl?.getClientRects().length) return desktopLogoAnchorEl
-  return logoAnchorEl
+  return null
 }
 
 export function setBootAnimActive(active: boolean) {

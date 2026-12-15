@@ -1,9 +1,8 @@
-import { ReactElement, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { generateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english'
 import { PasskeyCancelled, PrfUnavailable, type ServiceWorkerWalletMode } from '@arkade-os/sdk'
 import Button from '../../components/Button'
-import ButtonsOnBottom from '../../components/ButtonsOnBottom'
 import { NavigationContext, Pages } from '../../providers/navigation'
 import { OperatorContext } from '../../providers/operator'
 import { operatorErrorText } from '../../lib/operator'
@@ -20,41 +19,41 @@ import { createPasskeyWallet, loginWithPasskey, PasskeyNotConfirmed, type Passke
 import { consoleError } from '../../lib/logs'
 import { OnboardStaggerChild } from '../../components/OnboardLoadIn'
 import { m } from 'framer-motion'
-import { onboardStaggerContainer, EASE_OUT_QUINT_TUPLE } from '../../lib/animations'
+import { onboardStaggerContainer } from '../../lib/animations'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
-import OnboardingLogo from '../../components/OnboardingLogo'
-import PixelSunrise from '../../components/PixelSunrise'
-import SmallLogo from '../../components/SmallLogo'
-import BoltOutlineIcon from '../../icons/BoltOutline'
-import GlobeOutlineIcon from '../../icons/GlobeOutline'
-import ShieldCheckOutlineIcon from '../../icons/ShieldCheckOutline'
 import { WalletContext } from '../../providers/wallet'
 import { DevModeContext } from '../../providers/devMode'
 import Toggle from '../../components/Toggle'
 import { useTranslation } from '../../providers/language'
+import Glyph, { type GlyphName } from '../../icons/Glyph'
+import { hapticSubtle } from '../../lib/haptics'
 
-function BulletPoint({ icon, text }: { icon: ReactElement; text: string }) {
+function Choice({
+  icon,
+  title,
+  hint,
+  disabled,
+  onClick,
+  testId,
+}: {
+  icon: GlyphName
+  title: string
+  hint: string
+  disabled: boolean
+  onClick: () => void
+  testId: string
+}) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0' }}>
-      <div
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: '50%',
-          background: 'var(--bullet-icon-bg)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          color: 'var(--logo-color)',
-        }}
-      >
-        {icon}
-      </div>
-      <Text color='neutral-800' thin wrap>
-        {text}
-      </Text>
-    </div>
+    <button type='button' className='onboard__choice' disabled={disabled} onClick={onClick} data-testid={testId}>
+      <span className='onboard__choice-well' aria-hidden='true'>
+        <Glyph name={icon} size={18} />
+      </span>
+      <span className='onboard__choice-text'>
+        <span className='onboard__choice-title'>{title}</span>
+        <span className='onboard__choice-hint'>{hint}</span>
+      </span>
+      <Glyph name='chevronRight' size={16} strokeWidth={2.25} className='text-ink-3' />
+    </button>
   )
 }
 
@@ -68,33 +67,26 @@ export default function Init() {
   const prefersReduced = useReducedMotion()
   const { t } = useTranslation()
   const [error, setError] = useState(false)
-  const [showPasskeyUI, setShowPasskeyUI] = useState(false)
+  const [showOtherOptions, setShowOtherOptions] = useState(false)
   const [showCreateOptions, setShowCreateOptions] = useState(false)
   const [passkeyError, setPasskeyError] = useState('')
   const [passkeyStep, setPasskeyStep] = useState<'intro' | 'waiting' | PasskeyWallet | null>(null)
   const [hdRotation, setHdRotation] = useState(false)
-  const [contentReady, setContentReady] = useState(prefersReduced)
-  const [sunriseVisible, setSunriseVisible] = useState(prefersReduced)
-  const logoTargetRef = useRef<HTMLDivElement>(null)
   const passkeyAttempt = useRef(0)
+  const passkeySupported = useMemo(() => isBiometricsSupported(), [])
+
+  const operatorReady = !!operatorInfo.signerPubkey || operatorInfo.unreachable
 
   // A passkey result that lands after another setup started, or after Init unmounted, belongs to an abandoned
   // attempt; Connect's PRF branch drops any stored secret, so acting on it could delete that setup's words.
-  // Closing the options sheet does not count: a drawer that closes under the OS prompt would drop a real login.
   const abandonPasskeyAttempt = () => {
     passkeyAttempt.current += 1
   }
   useEffect(() => abandonPasskeyAttempt, [])
 
-  const handleFlyStart = useCallback(() => {
-    setSunriseVisible(true)
-  }, [])
-
-  const operatorReady = !!operatorInfo.signerPubkey || operatorInfo.unreachable
-
   useEffect(() => {
     if (wallet.pubkey && authState === 'authenticated') navigate(Pages.Wallet)
-  }, [wallet.pubkey, authState])
+  }, [wallet.pubkey, authState, navigate])
 
   useEffect(() => {
     setError(operatorInfo.unreachable)
@@ -108,11 +100,13 @@ export default function Init() {
   }
 
   const handleNewWallet = () => {
+    setShowOtherOptions(false)
     if (devMode) return setShowCreateOptions(true)
     createWallet('static')
   }
 
   const handleOldWallet = () => {
+    setShowOtherOptions(false)
     abandonPasskeyAttempt()
     navigate(Pages.InitRestore)
   }
@@ -190,176 +184,115 @@ export default function Init() {
     }
   }
 
-  const handleLogoComplete = useCallback(() => {
-    setContentReady(true)
-  }, [])
-
-  const titleStyle = {
-    margin: 0,
-    fontFamily: 'var(--heading-font)',
-    fontSize: '24px',
-    fontWeight: 500,
-    letterSpacing: '-0.5px',
-    lineHeight: '1.2',
+  const stagger = prefersReduced ? undefined : onboardStaggerContainer
+  const blocked = error || !operatorReady
+  const choose = (action: () => void) => () => {
+    hapticSubtle()
+    action()
   }
 
-  const linkStyle = {
-    textDecoration: 'none',
-    paddingTop: '1rem',
-    cursor: 'pointer',
-  }
+  const standardChoices = (sheet = false) => (
+    <div className={sheet ? 'onboard__choices onboard__choices--sheet' : 'onboard__choices'}>
+      <Choice
+        icon='plus'
+        title={t('init.createChoice')}
+        hint={t('init.createChoiceHint')}
+        disabled={blocked}
+        onClick={choose(handleNewWallet)}
+        testId='onboarding-create'
+      />
+      <Choice
+        icon='restore'
+        title={t('init.restoreChoice')}
+        hint={t('init.restoreChoiceHint')}
+        disabled={blocked}
+        onClick={choose(handleOldWallet)}
+        testId='onboarding-restore'
+      />
+    </div>
+  )
 
   return (
     <>
-      <OnboardingLogo
-        targetRef={logoTargetRef}
-        onComplete={handleLogoComplete}
-        onFlyStart={handleFlyStart}
-        reducedMotion={prefersReduced}
-      />
-      <PixelSunrise show={sunriseVisible} reducedMotion={prefersReduced} />
       <Content>
         <Padded>
-          <FlexCol between>
-            <div
-              style={{
-                width: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                flex: 1,
-                justifyContent: 'flex-end',
-                paddingBottom: 40,
-                gap: '1.5rem',
-              }}
-            >
-              <ErrorMessage text={passkeyError} error={Boolean(passkeyError)} />
-              {/* Logo + title stacked — logo optically centered with bullet icons */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.75rem',
-                }}
-              >
-                <div
-                  ref={logoTargetRef}
-                  style={{
-                    width: 40,
-                    height: 28,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  {contentReady ? <SmallLogo /> : null}
-                </div>
-                <m.div
-                  initial={prefersReduced ? false : { opacity: 0, y: 6 }}
-                  animate={
-                    contentReady && !prefersReduced
-                      ? { opacity: 1, y: 0 }
-                      : prefersReduced && contentReady
-                        ? { opacity: 1 }
-                        : { opacity: 0, y: 6 }
-                  }
-                  transition={{ duration: 0.3, ease: EASE_OUT_QUINT_TUPLE }}
-                >
-                  {/* Triple-tap the welcome heading to toggle devMode (hidden gesture) */}
-                  <h1
-                    onClick={handleTap}
-                    data-testid='onboarding-devmode-tap'
-                    style={{ ...titleStyle, paddingLeft: 4, cursor: 'default' }}
+          <m.div
+            className='onboard'
+            variants={stagger}
+            initial={prefersReduced ? false : 'initial'}
+            animate={prefersReduced ? undefined : 'animate'}
+          >
+            <OnboardStaggerChild>
+              {/* Triple-tap the heading to toggle devMode (hidden gesture) */}
+              <h1 className='onboard__title' onClick={handleTap} data-testid='onboarding-devmode-tap'>
+                {t('init.setUpWallet')}
+              </h1>
+            </OnboardStaggerChild>
+            {passkeySupported ? (
+              <>
+                <OnboardStaggerChild>
+                  <div className='onboard__choices'>
+                    <Choice
+                      icon='shield'
+                      title={t('init.createWithPasskey')}
+                      hint={t('init.createPasskeyHint')}
+                      disabled={blocked}
+                      onClick={choose(() => {
+                        setPasskeyError('')
+                        setPasskeyStep('intro')
+                      })}
+                      testId='onboarding-passkey-create'
+                    />
+                    <Choice
+                      icon='lock'
+                      title={t('init.logInWithPasskey')}
+                      hint={t('init.logInPasskeyHint')}
+                      disabled={blocked}
+                      onClick={choose(handlePasskeyLogin)}
+                      testId='onboarding-passkey-login'
+                    />
+                  </div>
+                </OnboardStaggerChild>
+                <OnboardStaggerChild>
+                  <button
+                    type='button'
+                    className='onboard__more'
+                    aria-haspopup='dialog'
+                    disabled={blocked}
+                    onClick={choose(() => setShowOtherOptions(true))}
+                    data-testid='onboarding-other-options'
                   >
-                    {t('browser.welcome')}
-                  </h1>
-                </m.div>
-              </div>
-
-              {/* Bullet points + error — always in DOM for stable layout, animated in when ready */}
-              <m.div
-                variants={prefersReduced ? undefined : onboardStaggerContainer}
-                initial={prefersReduced ? false : 'initial'}
-                animate={
-                  contentReady ? (prefersReduced ? undefined : 'animate') : prefersReduced ? undefined : 'initial'
-                }
-                exit={
-                  prefersReduced
-                    ? undefined
-                    : { opacity: 0, transition: { duration: 0.15, ease: EASE_OUT_QUINT_TUPLE } }
-                }
-                style={{ width: '100%', visibility: contentReady ? 'visible' : 'hidden' }}
-              >
-                <OnboardStaggerChild>
-                  <BulletPoint icon={<BoltOutlineIcon />} text={t('init.tagline1')} />
+                    <span>{t('init.otherOptions')}</span>
+                    <Glyph name='chevronRight' size={15} strokeWidth={2.25} />
+                  </button>
                 </OnboardStaggerChild>
-                <OnboardStaggerChild>
-                  <BulletPoint icon={<GlobeOutlineIcon />} text={t('init.tagline2')} />
-                </OnboardStaggerChild>
-                <OnboardStaggerChild>
-                  <BulletPoint icon={<ShieldCheckOutlineIcon />} text={t('init.tagline3')} />
-                </OnboardStaggerChild>
-
-                <OnboardStaggerChild>
-                  <ErrorMessage
-                    error={error}
-                    text={operatorErrorText(operatorInfo, t('init.operatorUnreachable'), t('errors.outdatedWallet'))}
-                  />
-                </OnboardStaggerChild>
-              </m.div>
-            </div>
-          </FlexCol>
+              </>
+            ) : (
+              <OnboardStaggerChild>{standardChoices()}</OnboardStaggerChild>
+            )}
+            <OnboardStaggerChild>
+              <ErrorMessage text={passkeyError} error={Boolean(passkeyError)} />
+              <ErrorMessage
+                error={error}
+                text={operatorErrorText(operatorInfo, t('init.operatorUnreachable'), t('errors.outdatedWallet'))}
+              />
+            </OnboardStaggerChild>
+          </m.div>
         </Padded>
       </Content>
-      {isBiometricsSupported() && showPasskeyUI ? (
-        <ButtonsOnBottom>
-          <Button
-            disabled={error || !operatorReady}
-            onClick={() => setPasskeyStep('intro')}
-            label={t('init.createWithPasskey')}
-          />
-          <Button disabled={error} onClick={handlePasskeyLogin} label={t('init.logInWithPasskey')} secondary />
-          <div style={{ padding: '1rem 0' }}>
-            <Text centered color='neutral-500'>
-              <a
-                tabIndex={0}
-                role='button'
-                style={linkStyle}
-                onClick={() => {
-                  setPasskeyError('')
-                  setShowPasskeyUI(false)
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && setShowPasskeyUI(false)}
-              >
-                {t('init.orUseAMnemonic')}
-              </a>
-            </Text>
-          </div>
-        </ButtonsOnBottom>
-      ) : (
-        <ButtonsOnBottom>
-          <Button disabled={error || !operatorReady} onClick={handleNewWallet} label={t('init.createWallet')} />
-          <Button disabled={error} onClick={handleOldWallet} label={t('init.restoreWallet')} secondary />
-          {isBiometricsSupported() ? (
-            <div style={{ padding: '1rem 0' }}>
-              <Text centered color='neutral-500'>
-                <a
-                  tabIndex={0}
-                  role='button'
-                  style={linkStyle}
-                  onClick={() => {
-                    setPasskeyError('')
-                    setShowPasskeyUI(true)
-                  }}
-                  onKeyDown={(e) => e.key === 'Enter' && setShowPasskeyUI(true)}
-                >
-                  {t('init.orUseAPasskey')}
-                </a>
-              </Text>
-            </div>
-          ) : null}
-        </ButtonsOnBottom>
-      )}
+      <SheetModal
+        isOpen={showOtherOptions}
+        onClose={() => setShowOtherOptions(false)}
+        labelledBy='onboarding-other-options-title'
+      >
+        <div className='formats'>
+          <h2 className='formats__title' id='onboarding-other-options-title'>
+            {t('init.otherOptions')}
+          </h2>
+          <p className='formats__intro'>{t('init.otherOptionsHint')}</p>
+          {standardChoices(true)}
+        </div>
+      </SheetModal>
       <SheetModal
         isOpen={passkeyStep === 'intro' || passkeyStep === 'waiting'}
         onClose={() => passkeyStep === 'intro' && setPasskeyStep(null)}

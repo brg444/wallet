@@ -45,11 +45,17 @@ describe('Init screen — devMode triple-tap gesture (pristine wallet)', () => {
     localStorage.clear()
   })
 
-  it('enables devMode by triple-tapping the logo, then exposes the rotation toggle', async () => {
+  it('enables devMode by triple-tapping the heading, then exposes the rotation toggle', async () => {
     renderInitWithProvider()
 
+    const openCreate = async () => {
+      const other = screen.queryByTestId('onboarding-other-options')
+      if (other) fireEvent.click(other)
+      fireEvent.click(await screen.findByTestId('onboarding-create'))
+    }
+
     // devMode starts off: creating a wallet skips the options sheet
-    fireEvent.click(screen.getByText(tr.init.createWallet))
+    await openCreate()
     expect(screen.queryByTestId('toggle-hd-rotation')).not.toBeInTheDocument()
 
     // Three taps on the welcome heading toggle devMode on
@@ -58,8 +64,8 @@ describe('Init screen — devMode triple-tap gesture (pristine wallet)', () => {
     fireEvent.click(heading)
     fireEvent.click(heading)
 
-    // Now "Create wallet" opens the advanced sheet with the rotation toggle
-    fireEvent.click(screen.getByText(tr.init.createWallet))
+    // Now "Create a new wallet" opens the advanced sheet with the rotation toggle
+    await openCreate()
     expect(await screen.findByTestId('toggle-hd-rotation')).toBeInTheDocument()
   })
 })
@@ -94,8 +100,7 @@ describe('Init screen — passkey wallets', () => {
   })
 
   const startPasskeyWallet = async () => {
-    fireEvent.click(screen.getByText(tr.init.orUseAPasskey))
-    fireEvent.click(screen.getByText(tr.init.createWithPasskey))
+    fireEvent.click(screen.getByTestId('onboarding-passkey-create'))
     expect(await screen.findByText(/press Cancel/)).toBeInTheDocument()
     expect(createPasskeyWallet).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: tr.init.createPasskey }))
@@ -168,8 +173,7 @@ describe('Init screen — passkey wallets', () => {
   it('logs in on a new device from a passkey alone', async () => {
     vi.mocked(loginWithPasskey).mockResolvedValue({ mnemonic: words, passkeyId: 'cd', passkeyRpId: 'localhost' })
     const { navigate, setInitInfo, updateWallet } = renderWithSpies()
-    fireEvent.click(await screen.findByText(tr.init.orUseAPasskey))
-    fireEvent.click(await screen.findByText(tr.init.logInWithPasskey))
+    fireEvent.click(screen.getByTestId('onboarding-passkey-login'))
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(Pages.InitConnect))
     expect(updateWallet).not.toHaveBeenCalled()
     expect(setInitInfo).toHaveBeenCalledWith(
@@ -187,8 +191,7 @@ describe('Init screen — passkey wallets', () => {
     let settle: (found: { mnemonic: string; passkeyId: string; passkeyRpId: string }) => void = () => {}
     vi.mocked(loginWithPasskey).mockReturnValue(new Promise((resolve) => (settle = resolve)))
     const { navigate, setInitInfo, unmount } = renderWithSpies()
-    fireEvent.click(await screen.findByText(tr.init.orUseAPasskey))
-    fireEvent.click(await screen.findByText(tr.init.logInWithPasskey))
+    fireEvent.click(screen.getByTestId('onboarding-passkey-login'))
 
     unmount()
     await act(async () => settle({ mnemonic: words, passkeyId: 'cd', passkeyRpId: 'localhost' }))
@@ -201,11 +204,10 @@ describe('Init screen — passkey wallets', () => {
     let settle: (found: { mnemonic: string; passkeyId: string; passkeyRpId: string }) => void = () => {}
     vi.mocked(loginWithPasskey).mockReturnValue(new Promise((resolve) => (settle = resolve)))
     const { navigate, setInitInfo } = renderWithSpies()
-    fireEvent.click(await screen.findByText(tr.init.orUseAPasskey))
-    fireEvent.click(await screen.findByText(tr.init.logInWithPasskey))
-    fireEvent.click(await screen.findByText(tr.init.orUseAMnemonic))
+    fireEvent.click(screen.getByTestId('onboarding-passkey-login'))
+    fireEvent.click(screen.getByTestId('onboarding-other-options'))
 
-    fireEvent.click(screen.getByRole('button', { name: tr.init.restoreWallet }))
+    fireEvent.click(await screen.findByTestId('onboarding-restore'))
     await act(async () => settle({ mnemonic: words, passkeyId: 'cd', passkeyRpId: 'localhost' }))
 
     expect(navigate).toHaveBeenCalledWith(Pages.InitRestore)

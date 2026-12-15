@@ -302,9 +302,10 @@ html.palette-dark .settings-row--danger .settings-row__chevron {
 }
 
 .asset-detail-actions {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.625rem;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .asset-detail-chart-section {

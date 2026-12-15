@@ -1,58 +1,122 @@
-import { forwardRef, useContext } from 'react'
-import { usePortfolioBalanceDisplay } from '../../hooks/usePortfolioBalanceDisplay'
+import { PointerEvent, forwardRef, useContext, useEffect, useRef } from 'react'
 import { PrivacyAmount } from '../../components/PrivacyAmount'
+import { usePortfolioBalanceDisplay } from '../../hooks/usePortfolioBalanceDisplay'
+import { toggleBalanceLead } from '../../lib/balanceLead'
+import { hapticLight } from '../../lib/haptics'
+import { BackupContext } from '../../providers/backup'
+import { ConfigContext } from '../../providers/config'
 import { WalletContext } from '../../providers/wallet'
 import { useTranslation } from '../../providers/language'
+import Figure from '../../components/Figure'
+
+export const HOLD_TO_HIDE_MS = 500
+const HOLD_SLOP_PX = 10
 
 interface PortfolioHeroProps {
   collapseProgress?: number
 }
 
-/**
- * Fiat-primary total balance across BTC + all assets.
- * Matches master Balance component styling.
- */
-const PortfolioHero = forwardRef<HTMLDivElement, PortfolioHeroProps>(function PortfolioHero(
-  { collapseProgress = 0 },
-  ref,
-) {
-  const { balance, maskedBalance, unit, secondaryBalance, secondaryUnit, maskedSecondary, showSecondary } =
+const PortfolioHero = forwardRef<HTMLDivElement, PortfolioHeroProps>(function PortfolioHero({ collapseProgress }, ref) {
+  const { balance, maskedBalance, unit, secondaryBalance, secondaryUnit, maskedSecondary, showSecondary, canSwitch } =
     usePortfolioBalanceDisplay()
+  const { config } = useContext(ConfigContext)
+  const { backupAndUpdateConfig } = useContext(BackupContext)
   const { syncing } = useContext(WalletContext)
   const { t } = useTranslation()
-  const clampedProgress = Math.max(0, Math.min(1, collapseProgress))
+  const progress = collapseProgress === undefined ? undefined : Math.max(0, Math.min(1, collapseProgress))
+
+  const press = useRef<{ timer?: ReturnType<typeof setTimeout>; x: number; y: number; held: boolean }>({
+    x: 0,
+    y: 0,
+    held: false,
+  })
+  useEffect(() => () => clearTimeout(press.current.timer), [])
+
+  const toggleHidden = () => {
+    hapticLight()
+    backupAndUpdateConfig({ ...config, showBalance: !config.showBalance })
+  }
+
+  const startPress = (event: PointerEvent<HTMLButtonElement>) => {
+    clearTimeout(press.current.timer)
+    press.current = {
+      x: event.clientX,
+      y: event.clientY,
+      held: false,
+      timer: setTimeout(() => {
+        press.current.held = true
+        toggleHidden()
+      }, HOLD_TO_HIDE_MS),
+    }
+  }
+
+  const movePress = (event: PointerEvent<HTMLButtonElement>) => {
+    const { x, y } = press.current
+    if (Math.hypot(event.clientX - x, event.clientY - y) > HOLD_SLOP_PX) clearTimeout(press.current.timer)
+  }
+
+  const endPress = () => clearTimeout(press.current.timer)
+
+  const handleClick = () => {
+    if (press.current.held) {
+      press.current.held = false
+      return
+    }
+    if (!canSwitch) return
+    hapticLight()
+    toggleBalanceLead()
+  }
 
   return (
-    <div className='mb-2 mt-8 flex w-full flex-col items-center justify-center'>
+    <div className='home-hero'>
       <div
         ref={ref}
-        className='flex flex-col items-center'
-        style={{
-          opacity: 1 - clampedProgress,
-          transform: `translate3d(0, ${-18 * clampedProgress}px, 0) scale(${1 - 0.28 * clampedProgress})`,
-          transformOrigin: 'center top',
-          willChange: clampedProgress > 0 && clampedProgress < 1 ? 'transform, opacity' : 'auto',
-        }}
+        className='home-hero__collapse flex flex-col items-start'
+        style={
+          progress === undefined
+            ? undefined
+            : {
+                opacity: 1 - progress,
+                transform: `translate3d(0, ${-14 * progress}px, 0) scale(${1 - 0.2 * progress})`,
+                willChange: progress > 0 && progress < 1 ? 'transform, opacity' : 'auto',
+              }
+        }
       >
-        <div className='flex items-baseline gap-2'>
-          <PrivacyAmount className='text-heading-xl' masked={maskedBalance} testId='main-balance' interactive>
-            {balance}
-          </PrivacyAmount>
-          {unit ? <span className='text-xl'>{unit}</span> : null}
-        </div>
-        {showSecondary ? (
-          <div className='mt-0.5 flex items-baseline gap-1 text-sm text-neutral-500'>
-            <PrivacyAmount masked={maskedSecondary} testId='secondary-balance'>
-              {secondaryBalance}
+        <button
+          type='button'
+          className='home-hero__figure'
+          data-testid='main-balance-button'
+          onClick={handleClick}
+          onPointerDown={startPress}
+          onPointerMove={movePress}
+          onPointerUp={endPress}
+          onPointerLeave={endPress}
+          onPointerCancel={endPress}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          <span className='flex items-baseline gap-2'>
+            <PrivacyAmount className='home-hero__balance' masked={maskedBalance} testId='main-balance'>
+              <Figure value={balance} />
             </PrivacyAmount>
-            {secondaryUnit ? <span>{secondaryUnit}</span> : null}
-          </div>
-        ) : null}
-        {syncing ? (
-          <p role='status' className='mt-1 text-sm text-neutral-500'>
-            {t('wallet.syncing')}
-          </p>
-        ) : null}
+            {unit ? <span className='text-xl text-ink-3'>{unit}</span> : null}
+          </span>
+          {/* the name keeps the visible amount, so voice control can target what is on screen */}
+          {canSwitch ? <span className='sr-only'>{t('components.toggleCurrency')}</span> : null}
+        </button>
+        <button type='button' className='home-hero__hide sr-only focus-visible:not-sr-only' onClick={toggleHidden}>
+          {config.showBalance ? t('components.hideBalances') : t('components.showBalances')}
+        </button>
+        <div className='home-hero__meta'>
+          {showSecondary ? (
+            <span className='flex items-baseline gap-1'>
+              <PrivacyAmount masked={maskedSecondary} testId='secondary-balance'>
+                {secondaryBalance}
+              </PrivacyAmount>
+              {secondaryUnit ? <span>{secondaryUnit}</span> : null}
+            </span>
+          ) : null}
+          {syncing ? <p role='status'>{t('wallet.syncing')}</p> : null}
+        </div>
       </div>
     </div>
   )

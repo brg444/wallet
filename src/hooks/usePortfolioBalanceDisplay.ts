@@ -7,15 +7,19 @@ import { usePortfolioFiat } from './usePortfolioFiat'
 import { FIAT_SYMBOLS } from '../lib/fiat'
 import { maskedFiat } from '../components/PrivacyAmount'
 import { Currencies, Unit } from '../lib/types'
+import { useBalanceLead } from '../lib/balanceLead'
 
 export function usePortfolioBalanceDisplay() {
   const { config } = useContext(ConfigContext)
   const { fiatDecimals, toFiat } = useContext(FiatContext)
   const { booting, dataReady, satsPreview } = useContext(WalletContext)
   const { totalFiat, totalSats } = usePortfolioFiat()
+  const lead = useBalanceLead()
   const decimals = fiatDecimals()
   const priceReady = config.currency === Currencies.BTC || toFiat(100_000_000) > 0
   const maskedBtc = config.unit === Unit.BIP177 ? `${config.unit}••••` : `•••• ${config.unit}`
+  // Masked values already include their unit, so omit the separate unit span while hidden.
+  const unitShown = (value: string) => (config.showBalance ? value : '')
 
   if (booting && !dataReady && satsPreview === undefined && totalSats === 0) {
     return {
@@ -26,6 +30,7 @@ export function usePortfolioBalanceDisplay() {
       secondaryUnit: '',
       maskedSecondary: maskedBtc,
       showSecondary: false,
+      canSwitch: false,
     }
   }
 
@@ -37,11 +42,12 @@ export function usePortfolioBalanceDisplay() {
     return {
       balance: bitcoin.amount,
       maskedBalance: maskedBtc,
-      unit: bitcoin.unit,
+      unit: unitShown(bitcoin.unit),
       secondaryBalance: '',
       secondaryUnit: '',
       maskedSecondary: maskedBtc,
       showSecondary: false,
+      canSwitch: false,
     }
   }
 
@@ -74,14 +80,28 @@ export function usePortfolioBalanceDisplay() {
   // When the currency is BTC both lines show the same total; hide the
   // redundant secondary line.
   const showSecondary = config.currency !== Currencies.BTC
+  const canSwitch = showSecondary
+  const bitcoinFirst = canSwitch && lead === 'bitcoin'
 
-  return {
-    balance,
-    maskedBalance,
-    unit,
-    secondaryBalance: secondary.amount,
-    secondaryUnit: secondary.unit,
-    maskedSecondary,
-    showSecondary,
-  }
+  return bitcoinFirst
+    ? {
+        balance: secondary.amount,
+        maskedBalance: maskedSecondary,
+        unit: unitShown(secondary.unit),
+        secondaryBalance: balance,
+        secondaryUnit: unitShown(unit),
+        maskedSecondary: maskedBalance,
+        showSecondary,
+        canSwitch,
+      }
+    : {
+        balance,
+        maskedBalance,
+        unit: unitShown(unit),
+        secondaryBalance: secondary.amount,
+        secondaryUnit: unitShown(secondary.unit),
+        maskedSecondary,
+        showSecondary,
+        canSwitch,
+      }
 }
