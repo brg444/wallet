@@ -4,6 +4,34 @@ A self-custodial Bitcoin Progressive Web App built on the open-source [Arkade](h
 
 > Looking for the experimental PoC build with the unified Arbitrum USDC account, **Borrow dollars** (NCL V1), **Predict**, and **Earn & Protect**? See the [`wallet-poc`](https://github.com/brg444/wallet/tree/wallet-poc) branch.
 
+<p align="center">
+  <table>
+    <tr>
+      <td align="center" width="25%">
+        <img src="./mockup/onboarding.png" alt="Passkey-first Onboarding" width="200" /><br />
+        <sub><strong>Onboarding</strong></sub>
+      </td>
+      <td align="center" width="25%">
+        <img src="./mockup/home-light.png" alt="Portfolio Home (Light)" width="200" /><br />
+        <sub><strong>Home (Light)</strong></sub>
+      </td>
+      <td align="center" width="25%">
+        <img src="./mockup/home-dark.png" alt="Portfolio Home (Dark)" width="200" /><br />
+        <sub><strong>Home (Dark)</strong></sub>
+      </td>
+      <td align="center" width="25%">
+        <img src="./mockup/bitcoin.png" alt="Bitcoin Account" width="200" /><br />
+        <sub><strong>Bitcoin Account</strong></sub>
+      </td>
+    </tr>
+  </table>
+</p>
+
+<p align="center">
+  <img src="./mockup/desktop-home.png" alt="Responsive desktop wallet shell" width="780" /><br />
+  <sub><strong>Desktop Shell</strong></sub>
+</p>
+
 ## What's Changed in This Track
 
 - **Tactile Design System & Modular CSS** — Light and dark themes driven by shared finish tokens (`src/tokens.css`, `src/app.css`, modular `src/styles/*.css`), tactile button and sheet system, `Glyph` icon set, and `Figure` / `QuietZeros` numeric typography.
